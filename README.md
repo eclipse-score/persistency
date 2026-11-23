@@ -82,6 +82,10 @@ bazel build --config=score-linux-x86_64 -- //...
 
 Default SDP packages from version 8.0.5 onward additionally require a GitHub token for downloads; see [QNX package authentication](https://github.com/eclipse-score/bazel_cpp_toolchains/blob/v1.1.0/docs/consumers/qnx_authentication.md#private-github-release-assets) for access and token setup. A valid QNX license is still required.
 
+## C++ API stability
+
+See the [checker documentation](https://github.com/eclipse-score/tooling/tree/main/api_surface) for usage and baseline updates. Persistency's target is `//tools/api_surface:check`; use `--config=score-linux-x86_64`.
+
 ## Run
 
 List all runnable targets:
