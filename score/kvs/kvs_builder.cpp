@@ -13,6 +13,7 @@
 
 #include "score/kvs/kvs_builder.h"
 
+#include "score/kvs/internal/kvs_config_parser_impl.h"
 #include "score/kvs/internal/kvs_constants.h"
 #include "score/kvs/internal/kvs_instance_registry.h"
 #include "score/kvs/internal/logger.h"
@@ -20,6 +21,7 @@
 #include <algorithm>
 #include <string>
 #include <type_traits>
+#include <utility>
 
 namespace score::kvs
 {
@@ -74,7 +76,11 @@ score::mw::log::LogStream& operator<<(score::mw::log::LogStream& stream, const K
 
 }  // namespace
 
-KvsBuilder::KvsBuilder(const InstanceId& instance_id) noexcept : params_(KvsOpenParameters(instance_id.id)) {}
+KvsBuilder::KvsBuilder(const InstanceId& instance_id, std::shared_ptr<KvsConfigParser> config_parser) noexcept
+    : params_{KvsOpenParameters(instance_id.id)},
+      config_parser_{config_parser ? std::move(config_parser) : std::make_shared<KvsConfigParserImpl>()}
+{
+}
 
 KvsBuilder& KvsBuilder::Snapshot(const SnapshotId& snapshot_id) noexcept
 {
@@ -123,7 +129,8 @@ KvsBuilder& KvsBuilder::SnapshotMaxCount(const std::size_t max_count) noexcept
 
 score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
 {
-    // Lock the registry.
+    // Lock the registry. Reading the configuration file happens below, still under this lock, so two concurrent
+    // first-time builds of the same instance never read it in parallel.
     std::unique_lock<std::mutex> lock{KvsInstanceRegistry::GetInstance().mutex};
 
     // Out of range.
@@ -134,16 +141,25 @@ score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
         return score::MakeUnexpected(ErrorCode::kInvalidInstanceId);
     }
 
+    // Apply the configuration-by-file entry to a copy, so the builder keeps its own options.
+    KvsOpenParameters params{params_};
+    // comp_req__kvs__constraints_priority: file entry > builder setter > built-in default.
+    const auto entry_res{config_parser_->ParseConfigs(params)};
+    if (!entry_res)
+    {
+        return score::MakeUnexpected(static_cast<ErrorCode>(*entry_res.error()));
+    }
+
     // Check if already exists.
-    auto& entry{KvsInstanceRegistry::GetInstance().array.at(params_.instance_id)};
+    auto& entry{KvsInstanceRegistry::GetInstance().array.at(params.instance_id)};
     if (entry)
     {
         // Has it been created with different params?
-        if (entry->params_ != params_)
+        if (entry->params_ != params)
         {
-            GetLogger().LogError() << "[instance=" << params_.instance_id << "]"
+            GetLogger().LogError() << "[instance=" << params.instance_id << "]"
                                    << "Instance already open with different parameters. Existing:" << entry->params_
-                                   << "Requested:" << params_;
+                                   << "Requested:" << params;
             return score::MakeUnexpected(ErrorCode::kInstanceParametersMismatch);
         }
 
@@ -152,19 +168,19 @@ score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
 
     // std::make_shared cannot call the private constructor of Kvs.
     // NOLINTNEXTLINE(bugprone-unhandled-exception-at-new) Build() is noexcept, so a failed allocation terminates.
-    std::shared_ptr<Kvs> kvs{new Kvs{params_}};  // codeql::misra_deviation(kvs-builder-new)
+    std::shared_ptr<Kvs> kvs{new Kvs{params}};  // codeql::misra_deviation(kvs-builder-new)
 
-    const std::string directory{params_.working_dir.empty() ? std::string{"./"} : params_.working_dir};
+    const std::string directory{params.working_dir.empty() ? std::string{"./"} : params.working_dir};
     const score::filesystem::Path base_path{directory};
     score::filesystem::Path filename_prefix{base_path /
-                                            (std::string{kFilenamePrefix} + std::to_string(params_.instance_id))};
+                                            (std::string{kFilenamePrefix} + std::to_string(params.instance_id))};
     const score::filesystem::Path filename_default{filename_prefix.Native() + std::string{kDefaultSuffix}};
 
     score::Result<KvsMap> default_values{};
     // Load the default values if requested.
-    if (params_.default_load_policy != KvsDefaults::kIgnored)
+    if (params.default_load_policy != KvsDefaults::kIgnored)
     {
-        const OpenJsonNeedFile need_file{(params_.default_load_policy == KvsDefaults::kRequired)
+        const OpenJsonNeedFile need_file{(params.default_load_policy == KvsDefaults::kRequired)
                                              ? OpenJsonNeedFile::kRequired
                                              : OpenJsonNeedFile::kOptional};
         default_values = kvs->OpenJson(filename_default, need_file);
@@ -175,13 +191,13 @@ score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
     }
 
     const score::filesystem::Path filename_kvs{filename_prefix.Native() + std::string{kSnapshotSeparator} +
-                                               std::to_string(params_.snapshot_id)};
+                                               std::to_string(params.snapshot_id)};
 
     score::Result<KvsMap> current_values{};
     // Load the current values if requested.
-    if (params_.current_load_policy != KvsLoad::kIgnored)
+    if (params.current_load_policy != KvsLoad::kIgnored)
     {
-        const OpenJsonNeedFile need_file{(params_.current_load_policy == KvsLoad::kRequired)
+        const OpenJsonNeedFile need_file{(params.current_load_policy == KvsLoad::kRequired)
                                              ? OpenJsonNeedFile::kRequired
                                              : OpenJsonNeedFile::kOptional};
         current_values = kvs->OpenJson(filename_kvs, need_file);

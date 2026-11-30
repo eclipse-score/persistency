@@ -29,6 +29,8 @@ cc_library(
     name = "kvs",
     srcs = [
         "error.cpp",
+        "internal/kvs_config_parser_impl.cpp",
+        "internal/kvs_config_parser_impl.h",
         "internal/kvs_constants.h",
         "internal/kvs_helper.cpp",
         "internal/kvs_helper.h",
@@ -41,6 +43,9 @@ cc_library(
     ],
     hdrs = [
         "error.h",
+        # Included by kvs_builder.h for the injectable configuration-by-file parser.
+        "internal/kvs_config_parser.h",
+        "internal/kvs_config_types.h",
         "kvs.h",
         "kvs_builder.h",
         "kvs_types.h",
@@ -65,6 +70,7 @@ cc_library(
         "@score_baselibs//score/os:fcntl",
         "@score_baselibs//score/os:stat",
         "@score_baselibs//score/os:stdio",
+        "@score_baselibs//score/os:stdlib",
         "@score_baselibs//score/os:unistd",
         "@score_baselibs//score/result",
     ],
@@ -83,6 +89,10 @@ cc_test(
     size = "small",
     srcs = [
         "kvs_builder_test.cpp",
+        "kvs_config_general_test.cpp",
+        "kvs_config_general_test.h",
+        "kvs_config_parser_test.cpp",
+        "kvs_config_test.cpp",
         "kvs_deprecated_api_test.cpp",
         "kvs_error_test.cpp",
         "kvs_general_test.cpp",
