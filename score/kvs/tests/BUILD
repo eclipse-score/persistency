@@ -23,6 +23,7 @@ load("@score_rules_imagefs//rules/qnx:ifs.bzl", "qnx_ifs")
 
 pkg_files(
     name = "test_scenarios_pkg",
+    testonly = True,
     srcs = ["//score/kvs/tests/test_scenarios"],
     attributes = pkg_attributes(mode = "0755"),
     prefix = "/opt/score_persistency",
@@ -105,7 +106,7 @@ py_itf_test(
     }),
     pytest_config = "//:pyproject.toml",
     # block-network: a private network namespace, so parallel QEMU VMs don't clash on the forwarded SSH port.
-    # integration-test: excluded from coverage, see quality/coverage/coverage.bazelrc.
+    # integration-test: excluded from coverage, see tools/coverage/coverage.bazelrc.
     tags = [
         "block-network",
         "integration-test",
