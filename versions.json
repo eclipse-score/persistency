@@ -95,5 +95,10 @@
   {
     "version": "v0.6.0",
     "url": "https://eclipse-score.github.io/persistency/v0.6.0/"
+  },
+  {
+    "version": "pr-790",
+    "url": "https://eclipse-score.github.io/persistency/pr-790/",
+    "name": "pr-790 (51ac550)"
   }
 ]
