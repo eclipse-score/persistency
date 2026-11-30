@@ -130,5 +130,10 @@
     "version": "pr-797",
     "url": "https://eclipse-score.github.io/persistency/pr-797/",
     "name": "pr-797 (ce83419)"
+  },
+  {
+    "version": "pr-798",
+    "url": "https://eclipse-score.github.io/persistency/pr-798/",
+    "name": "pr-798 (fde6b31)"
   }
 ]
