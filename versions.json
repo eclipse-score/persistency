@@ -115,5 +115,10 @@
     "version": "pr-793",
     "url": "https://eclipse-score.github.io/persistency/pr-793/",
     "name": "pr-793 (bee1912)"
+  },
+  {
+    "version": "pr-795",
+    "url": "https://eclipse-score.github.io/persistency/pr-795/",
+    "name": "pr-795 (8c2e47d)"
   }
 ]
