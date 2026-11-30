@@ -83,6 +83,15 @@ def write_file_on_target(target: Target, path: Path, content: bytes) -> None:
         target.upload(str(local_path), str(path))
 
 
+def write_file_and_hash_on_target(target: Target, path: Path, content: bytes) -> None:
+    """
+    Write a KVS file and its matching hash file "<name>.hash" in the same folder.
+    The hash is the Adler-32 checksum of the content, 4 bytes big-endian.
+    """
+    write_file_on_target(target, path, content)
+    write_file_on_target(target, path.with_suffix(".hash"), adler32(content).to_bytes(length=4, byteorder="big"))
+
+
 def read_file_on_target(target: Target, path: Path) -> bytes:
     """
     Content of a file on the target, byte for byte: it is downloaded, not printed through the shell.
@@ -118,20 +127,7 @@ def create_defaults_file(target: Target, dir_path: Path, instance_id: int, value
     # Path to expected defaults file.
     # E.g., `/tmp/xyz/kvs_0_default.json`.
     defaults_file_path = dir_path / f"kvs_{instance_id}_default.json"
-    # Path to expected defaults hash file.
-    # E.g., `/tmp/xyz/kvs_0_default.hash`.
-    defaults_hash_file_path = dir_path / f"kvs_{instance_id}_default.hash"
-
-    # Create JSON string containing default values.
-    json_str = create_defaults_json(values)
-
-    # Generate hash.
-    defaults_hash = adler32(json_str.encode()).to_bytes(length=4, byteorder="big")
-
-    # Save content and hash.
-    write_file_on_target(target, defaults_file_path, json_str.encode())
-    write_file_on_target(target, defaults_hash_file_path, defaults_hash)
-
+    write_file_and_hash_on_target(target, defaults_file_path, create_defaults_json(values).encode())
     return defaults_file_path
 
 
