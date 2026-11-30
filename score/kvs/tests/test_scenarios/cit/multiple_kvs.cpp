@@ -17,7 +17,16 @@
 #include "helpers/kvs_parameters.h"
 #include "score/kvs/kvs_builder.h"
 #include <tracing.hpp>
+#include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
+#include <string>
+#include <thread>
+#include <utility>
 
 using namespace score::kvs;
 using namespace score::json;
@@ -314,6 +323,88 @@ class SameInstanceIdDifferentValue final : public Scenario
     }
 };
 
+/// @brief Opens the KVS and keeps it open until the input file "release_file" exists.
+///
+/// Creates the input file "ready_file" when the KVS is open.
+/// Waits for the release file at most "timeout_ms" milliseconds.
+/// Throws if the open fails or the release file does not appear in time.
+/// Logs nothing.
+class HoldInstance final : public Scenario
+{
+  public:
+    ~HoldInstance() final = default;
+
+    std::string name() const final
+    {
+        return "hold_instance";
+    }
+
+    void run(const std::string& input) const final
+    {
+        const JsonParser parser;
+        auto any_result{parser.FromBuffer(input)};
+        if (!any_result)
+        {
+            throw std::runtime_error{"Failed to parse input JSON"};
+        }
+        const auto& obj{any_result.value().As<Object>().value().get()};
+        const std::string ready_file{obj.at("ready_file").As<std::string>().value().get()};
+        const std::string release_file{obj.at("release_file").As<std::string>().value().get()};
+        const std::chrono::milliseconds timeout{obj.at("timeout_ms").As<std::int32_t>().value()};
+
+        // Keep the KVS open until the scenario ends.
+        const auto kvs{KvsInstance(KvsParameters::FromValue(obj))};
+        if (!std::ofstream{ready_file})
+        {
+            throw std::runtime_error{"Failed to create ready file: " + ready_file};
+        }
+
+        const auto deadline{std::chrono::steady_clock::now() + timeout};
+        while (!std::filesystem::exists(release_file))
+        {
+            if (std::chrono::steady_clock::now() > deadline)
+            {
+                throw std::runtime_error{"Release file did not appear in time: " + release_file};
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds{10});
+        }
+    }
+};
+
+/// @brief Opens the KVS and logs the result with "instance_id".
+///
+/// Logs "opened" = true if the open succeeds.
+/// Logs "opened" = false and the error as "open_error" if the open fails.
+class OpenInstance final : public Scenario
+{
+  public:
+    ~OpenInstance() final = default;
+
+    std::string name() const final
+    {
+        return "open_instance";
+    }
+
+    void run(const std::string& input) const final
+    {
+        const auto params{KvsParameters::FromJson(input)};
+        const std::pair<std::string, std::size_t> instance_id{"instance_id", params.instance_id.id};
+        try
+        {
+            static_cast<void>(KvsInstance(params));
+        }
+        catch (const std::runtime_error& error)
+        {
+            TRACING_INFO(kTargetName,
+                         instance_id,
+                         std::pair{std::string{"opened"}, false},
+                         std::pair{std::string{"open_error"}, std::string{error.what()}});
+            return;
+        }
+        TRACING_INFO(kTargetName, instance_id, std::pair{std::string{"opened"}, true});
+    }
+};
+
 ScenarioGroup::Ptr MultipleKvsGroup()
 {
     return ScenarioGroup::Ptr{new ScenarioGroupImpl{"multiple_kvs",
@@ -321,6 +412,8 @@ ScenarioGroup::Ptr MultipleKvsGroup()
                                                         std::make_shared<MultipleInstanceIds>(),
                                                         std::make_shared<SameInstanceIdSameValue>(),
                                                         std::make_shared<SameInstanceIdDifferentValue>(),
+                                                        std::make_shared<HoldInstance>(),
+                                                        std::make_shared<OpenInstance>(),
                                                     },
                                                     {}}};
 }

@@ -14,6 +14,10 @@ use crate::helpers::kvs_instance::kvs_instance;
 use crate::helpers::kvs_parameters::KvsParameters;
 use rust_kvs::prelude::KvsApi;
 use serde_json::Value;
+use std::fs;
+use std::path::Path;
+use std::thread;
+use std::time::{Duration, Instant};
 use test_scenarios_rust::scenario::{Scenario, ScenarioGroup, ScenarioGroupImpl};
 use tracing::info;
 
@@ -160,6 +164,68 @@ impl Scenario for SameInstanceIdDifferentValue {
     }
 }
 
+/// Open the KVS and keep it open until the input file "release_file" exists.
+///
+/// Create the input file "ready_file" when the KVS is open.
+/// Wait for the release file at most "timeout_ms" milliseconds.
+/// Panic if the open fails or the release file does not appear in time.
+/// Log nothing.
+struct HoldInstance;
+
+impl Scenario for HoldInstance {
+    fn name(&self) -> &str {
+        "hold_instance"
+    }
+
+    fn run(&self, input: &str) -> Result<(), String> {
+        let v: Value = serde_json::from_str(input).expect("Failed to parse input string");
+        let ready_file = v["ready_file"].as_str().expect("Failed to parse \"ready_file\" field");
+        let release_file = v["release_file"]
+            .as_str()
+            .expect("Failed to parse \"release_file\" field");
+        let timeout = Duration::from_millis(v["timeout_ms"].as_u64().expect("Failed to parse \"timeout_ms\" field"));
+        let params = KvsParameters::from_value(&v).expect("Failed to parse parameters");
+
+        // Keep the KVS open until the scenario ends.
+        let _kvs = kvs_instance(params).expect("Failed to create KVS instance");
+        fs::File::create(ready_file).expect("Failed to create ready file");
+
+        let deadline = Instant::now() + timeout;
+        while !Path::new(release_file).exists() {
+            assert!(
+                Instant::now() <= deadline,
+                "Release file did not appear in time: {release_file}"
+            );
+            thread::sleep(Duration::from_millis(10));
+        }
+
+        Ok(())
+    }
+}
+
+/// Open the KVS and log the result with "instance_id".
+///
+/// Log "opened" = true if the open succeeds.
+/// Log "opened" = false and the error as "open_error" if the open fails.
+struct OpenInstance;
+
+impl Scenario for OpenInstance {
+    fn name(&self) -> &str {
+        "open_instance"
+    }
+
+    fn run(&self, input: &str) -> Result<(), String> {
+        let params = KvsParameters::from_json(input).expect("Failed to parse parameters");
+        let instance_id = usize::from(params.instance_id);
+        match kvs_instance(params) {
+            Ok(_) => info!(instance_id, opened = true),
+            Err(e) => info!(instance_id, opened = false, open_error = format!("{e:?}")),
+        }
+
+        Ok(())
+    }
+}
+
 pub fn multiple_kvs_group() -> Box<dyn ScenarioGroup> {
     Box::new(ScenarioGroupImpl::new(
         "multiple_kvs",
@@ -167,6 +233,8 @@ pub fn multiple_kvs_group() -> Box<dyn ScenarioGroup> {
             Box::new(MultipleInstanceIds),
             Box::new(SameInstanceIdSameValue),
             Box::new(SameInstanceIdDifferentValue),
+            Box::new(HoldInstance),
+            Box::new(OpenInstance),
         ],
         vec![],
     ))
