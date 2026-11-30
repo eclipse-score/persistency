@@ -32,6 +32,7 @@
 #include "score/kvs/kvs_builder.h"
 
 uint32_t Adler32(const std::string& data);
+void ResetRegistry();
 void PrepareEnvironment();
 void CleanupEnvironment();
 void CleanupEnvironment(const std::string& dir);
@@ -48,10 +49,7 @@ void SetPermissions(const std::string& path, score::filesystem::Perms permission
 std::size_t FileSize(const std::string& path);
 }  // namespace filesystem_test
 
-inline void PrepareKvs(const std::string& dir,
-                       const std::string& prefix,
-                       const std::size_t instance_id,
-                       const std::size_t snapshot_id)
+inline void PrepareKvs(const std::string&, const std::string&, const std::size_t, const std::size_t)
 {
     // Do nothing, end of recursion.
 }
@@ -80,7 +78,7 @@ inline void PrepareEnvironment(const std::string& dir,
                                const std::string& default_data,
                                TSnapshots&&... snapshots)
 {
-    score::kvs::KvsInstanceRegistry::GetInstance().Reset();
+    ResetRegistry();
 
     mkdir(dir.c_str(), 0777);
 
@@ -104,7 +102,7 @@ const score::kvs::SnapshotId kSnapshotId{0ul};
 const std::string kDataDir{"./data_folder/"};
 const std::string kDefaultPrefix{kDataDir + "kvs_" + std::to_string(kInstance) + "_default"};
 const std::string kKvsPrefix{kDataDir + "kvs_" + std::to_string(kInstance) + "_0"};
-const std::string kFilenamePrefix{kDataDir + "kvs_" + std::to_string(kInstance)};
+const std::string kInstancePrefix{kDataDir + "kvs_" + std::to_string(kInstance)};
 
 const std::string kDefaultJson{R"({
     "t": "obj",

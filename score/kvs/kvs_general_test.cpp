@@ -98,18 +98,26 @@ uint32_t Adler32(const std::string& data)
     const uint32_t mod{65521U};
     uint32_t a{1U};
     uint32_t b{0U};
-    for (unsigned char c : data)
+    for (const char c : data)
     {
-        a = (a + c) % mod;
+        a = (a + static_cast<unsigned char>(c)) % mod;
         b = (b + a) % mod;
     }
     return (b << 16) | a;
 }
 
+/// @brief Destroys every registered instance, also those still held by a test.
+void ResetRegistry()
+{
+    auto& registry{KvsInstanceRegistry::GetInstance()};
+    const std::lock_guard<std::mutex> lock{registry.mutex};
+    registry.array.fill(nullptr);
+}
+
 /// @brief Creates the test environment with default data, which is needed in most test cases.
 void PrepareEnvironment()
 {
-    KvsInstanceRegistry::GetInstance().Reset();
+    ResetRegistry();
 
     // Prepare the test environment.
     mkdir(kDataDir.c_str(), 0777);
@@ -130,7 +138,7 @@ void CleanupEnvironment()
 
 void CleanupEnvironment(const std::string& dir)
 {
-    KvsInstanceRegistry::GetInstance().Reset();
+    ResetRegistry();
 
     // Cleanup the test environment.
     const score::filesystem::Path path{dir};
@@ -167,10 +175,10 @@ void Store(const std::string& file_path, const std::string& hash_path, const std
     std::ofstream hash_file{hash_path, std::ios::binary};
     if (hash_file.is_open())
     {
-        hash_file.put((data_hash >> 24) & 0xFF);
-        hash_file.put((data_hash >> 16) & 0xFF);
-        hash_file.put((data_hash >> 8) & 0xFF);
-        hash_file.put(data_hash & 0xFF);
+        hash_file.put(static_cast<char>((data_hash >> 24U) & 0xFFU));
+        hash_file.put(static_cast<char>((data_hash >> 16U) & 0xFFU));
+        hash_file.put(static_cast<char>((data_hash >> 8U) & 0xFFU));
+        hash_file.put(static_cast<char>(data_hash & 0xFFU));
         hash_file.close();
     }
 }

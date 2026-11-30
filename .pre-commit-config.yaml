@@ -21,10 +21,17 @@ repos:
         args: [--allow-multiple-documents]
       - id: end-of-file-fixer
   - repo: https://github.com/rhysd/actionlint
-    rev: v1.7.11
+    rev: v1.7.12
     hooks:
       - id: actionlint
         args:
           # Disable shellcheck and pyflakes for now, to enforce consistent behavior.
           - -shellcheck=
           - -pyflakes=
+          # TODO: Remove once actionlint supports the `queue` key (rhysd/actionlint#654)
+          - -ignore
+          - 'unexpected key "queue" for "concurrency" section'
+  - repo: https://github.com/google/yamlfmt
+    rev: v0.21.0
+    hooks:
+      - id: yamlfmt
