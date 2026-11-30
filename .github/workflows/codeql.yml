@@ -19,10 +19,6 @@ on:
   push:
     branches:
       - main
-  merge_group:
-    types: [checks_requested]
-  schedule:
-    - cron: '0 2 * * 1' # weekly, also catches new CodeQL queries without code changes
 
 jobs:
   # C++: default code scanning suite plus the MISRA C++:2023 query pack.
@@ -32,7 +28,7 @@ jobs:
   # The toolchain and tracing setup live in the `codeql` config in .bazelrc.
   codeql-cpp:
     name: Analyze (c-cpp)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.runner_labels_ghub24_standard_x64 && fromJSON(vars.runner_labels_ghub24_standard_x64) || 'ubuntu-24.04' }}
     permissions:
       security-events: write
       packages: read
@@ -45,7 +41,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
+        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           tools: https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.21.4/codeql-bundle-linux64.tar.gz
           languages: c-cpp
@@ -67,7 +63,7 @@ jobs:
         run: bazel build --lockfile_mode=error --config=codeql //score/kvs:kvs
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
+        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           category: "/language:c-cpp"
           output: sarif-results.sarif
@@ -81,7 +77,7 @@ jobs:
   # Rust: CodeQL default code scanning suite, extracted from the Cargo workspace without a build.
   codeql-rust:
     name: Analyze (rust)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.runner_labels_ghub24_standard_x64 && fromJSON(vars.runner_labels_ghub24_standard_x64) || 'ubuntu-24.04' }}
     permissions:
       security-events: write
       packages: read
@@ -92,12 +88,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
+        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           languages: rust
           build-mode: none
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
+        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           category: "/language:rust"
