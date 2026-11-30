@@ -25,6 +25,7 @@ from common import (
     run_named_scenario,
     stored_values,
     temp_dir_common,
+    write_file_and_hash_on_target,
     write_file_on_target,
 )
 from score.itf.plugins.core import Target
@@ -498,13 +499,11 @@ class TestRecoveryBySnapshotRestore(CommonScenario):
         Write the damaged current storage and the intact snapshots 1 to 3, return the input that restores the chosen
         snapshot.
         """
-        files = dict(STORAGE_FILES[storage])
+        for name, content in STORAGE_FILES[storage].items():
+            write_file_on_target(target, temp_dir / name, content)
         for slot, values in SNAPSHOT_VALUES.items():
             data = json.dumps({"t": "obj", "v": {key: {"t": "i32", "v": value} for key, value in values.items()}})
-            files[f"kvs_{INSTANCE_ID}_{slot}.json"] = data.encode()
-            files[f"kvs_{INSTANCE_ID}_{slot}.hash"] = adler32(data.encode()).to_bytes(length=4, byteorder="big")
-        for name, content in files.items():
-            write_file_on_target(target, temp_dir / name, content)
+            write_file_and_hash_on_target(target, temp_dir / f"kvs_{INSTANCE_ID}_{slot}.json", data.encode())
         return {"kvs_parameters": {"instance_id": INSTANCE_ID, "dir": str(temp_dir)}, "snapshot_id": snapshot}
 
     def test_open_detects_damage(

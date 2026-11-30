@@ -14,10 +14,9 @@ import json
 from collections.abc import Generator
 from pathlib import Path
 from typing import Any
-from zlib import adler32
 
 import pytest
-from common import CommonScenario, ResultCode, path_exists, temp_dir_common, write_file_on_target
+from common import CommonScenario, ResultCode, path_exists, temp_dir_common, write_file_and_hash_on_target
 from score.itf.plugins.core import Target
 from test_properties import add_test_properties
 from testing_utils import LogContainer, ScenarioResult
@@ -266,7 +265,7 @@ class TestSnapshotRestoreNonexistent(CommonScenario):
     test_type="interface-test",
     derivation_technique="boundary-values",
 )
-@pytest.mark.parametrize("snapshot_max_count", [1, 3, 4], scope="class")
+@pytest.mark.parametrize("snapshot_max_count", [0, 1, 3, 4], scope="class")
 class TestSnapshotRestoreBySlotIndex(MaxSnapshotsScenario):
     """
     Verifies that snapshot restore selects a slot by its one-based index 1 to 3.
@@ -287,8 +286,7 @@ class TestSnapshotRestoreBySlotIndex(MaxSnapshotsScenario):
         """
         for index in RESTORED_SLOT_INDICES:
             data = json.dumps({"t": "obj", "v": {"slot": {"t": "u64", "v": index}}}).encode()
-            write_file_on_target(target, temp_dir / f"kvs_1_{index}.json", data)
-            write_file_on_target(target, temp_dir / f"kvs_1_{index}.hash", adler32(data).to_bytes(4, "big"))
+            write_file_and_hash_on_target(target, temp_dir / f"kvs_1_{index}.json", data)
         return {
             "kvs_parameters": {
                 "instance_id": 1,
@@ -336,7 +334,7 @@ class TestSnapshotRestoreBySlotIndex(MaxSnapshotsScenario):
 
         Expected result:
         - Index 0, 4 and 2**32 + 1: an error.
-        - Index 2 and 3 with snapshot_max_count 1: an error.
+        - Index above snapshot_max_count (2 and 3 with max 1, every index with max 0): an error.
 
         Known Rust defect (eclipse-score/persistency#416): Rust restores index 4 when snapshot_max_count is 4.
         The Rust case with snapshot_max_count 4 is strict xfail.
