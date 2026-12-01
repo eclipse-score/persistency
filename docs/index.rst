@@ -14,8 +14,8 @@
 
 .. _persistency_module_documentation:
 
-Persistency Documentation
-=========================
+Persistency
+===========
 
 This documentation describes the Persistency module of S-CORE. The module implements the
 Persistency feature with the Key-Value-Storage (KVS), which stores, retrieves and manages
