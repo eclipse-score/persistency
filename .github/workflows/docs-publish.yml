@@ -22,7 +22,7 @@ on:
 jobs:
   docs-publish:
     if: github.event.workflow_run.conclusion == 'success'
-    uses: eclipse-score/cicd-workflows/.github/workflows/docs-publish.yml@32d0b258660d17e749a41760d4e40f3991bec0a2 # main (2026-11-27)
+    uses: eclipse-score/cicd-workflows/.github/workflows/docs-publish.yml@d1e06cad88bb331bf52e026fc5b91ffd4ba758b0 # main (2026-11-27)
     permissions:
       actions: read
       contents: write
