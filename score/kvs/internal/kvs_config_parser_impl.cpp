@@ -118,8 +118,12 @@ KvsDefaults ToKvsDefaults(const NeedMode mode) noexcept
         case NeedMode::kIgnored:
             return KvsDefaults::kIgnored;
         case NeedMode::kOptional:
+            return KvsDefaults::kOptional;
+        // COV_JUSTIFIED_START kvs-need-mode-unset-arm
+        case NeedMode::kUnset:
         default:
             return KvsDefaults::kOptional;
+            // COV_JUSTIFIED_STOP
     }
 }
 
@@ -134,8 +138,12 @@ KvsLoad ToKvsLoad(const NeedMode mode) noexcept
         case NeedMode::kIgnored:
             return KvsLoad::kIgnored;
         case NeedMode::kOptional:
+            return KvsLoad::kOptional;
+        // COV_JUSTIFIED_START kvs-need-mode-unset-arm
+        case NeedMode::kUnset:
         default:
             return KvsLoad::kOptional;
+            // COV_JUSTIFIED_STOP
     }
 }
 

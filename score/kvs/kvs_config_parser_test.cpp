@@ -504,8 +504,8 @@ INSTANTIATE_TEST_SUITE_P(
         BadDocumentCase{"later_entry_invalid_also_rejects_file",
                         Doc(R"([{"instance_id": 1}, {"instance_id": 2, "snapshot_count_limit": 9}])"),
                         ErrorCode::kInvalidConfiguration}),
-    [](const ::testing::TestParamInfo<BadDocumentCase>& info) {
-        return info.param.name;
+    [](const ::testing::TestParamInfo<BadDocumentCase>& param_info) {
+        return param_info.param.name;
     });
 
 // Lookup: selecting the entry of the requested instance.
