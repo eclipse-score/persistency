@@ -1,8 +1,7 @@
 [
   {
     "version": "main",
-    "url": "https://eclipse-score.github.io/persistency/main/",
-    "name": "main (c3145bd)"
+    "url": "https://eclipse-score.github.io/persistency/main/"
   },
   {
     "version": "pr-434",
@@ -23,10 +22,6 @@
     "url": "https://eclipse-score.github.io/persistency/pr-573/"
   },
   {
-    "version": "pr-595",
-    "url": "https://eclipse-score.github.io/persistency/pr-595/"
-  },
-  {
     "version": "pr-690",
     "url": "https://eclipse-score.github.io/persistency/pr-690/",
     "name": "pr-690 (ea1fcf1)"
@@ -44,57 +39,9 @@
     "url": "https://eclipse-score.github.io/persistency/pr-778/"
   },
   {
-    "version": "pr-781",
-    "url": "https://eclipse-score.github.io/persistency/pr-781/"
-  },
-  {
-    "version": "pr-785",
-    "url": "https://eclipse-score.github.io/persistency/pr-785/",
-    "name": "pr-785 (5a5cb65)"
-  },
-  {
-    "version": "pr-786",
-    "url": "https://eclipse-score.github.io/persistency/pr-786/",
-    "name": "pr-786 (cde25fd)"
-  },
-  {
-    "version": "pr-787",
-    "url": "https://eclipse-score.github.io/persistency/pr-787/",
-    "name": "pr-787 (447ece7)"
-  },
-  {
     "version": "pr-788",
     "url": "https://eclipse-score.github.io/persistency/pr-788/",
     "name": "pr-788 (ad3f441)"
-  },
-  {
-    "version": "pr-789",
-    "url": "https://eclipse-score.github.io/persistency/pr-789/",
-    "name": "pr-789 (5ad4ac3)"
-  },
-  {
-    "version": "v0.3.0",
-    "url": "https://eclipse-score.github.io/persistency/v0.3.0/"
-  },
-  {
-    "version": "v0.3.1",
-    "url": "https://eclipse-score.github.io/persistency/v0.3.1/"
-  },
-  {
-    "version": "v0.3.2",
-    "url": "https://eclipse-score.github.io/persistency/v0.3.2/"
-  },
-  {
-    "version": "v0.4.1",
-    "url": "https://eclipse-score.github.io/persistency/v0.4.1/"
-  },
-  {
-    "version": "v0.5.0",
-    "url": "https://eclipse-score.github.io/persistency/v0.5.0/"
-  },
-  {
-    "version": "v0.6.0",
-    "url": "https://eclipse-score.github.io/persistency/v0.6.0/"
   },
   {
     "version": "pr-790",
@@ -135,5 +82,29 @@
     "version": "pr-798",
     "url": "https://eclipse-score.github.io/persistency/pr-798/",
     "name": "pr-798 (fde6b31)"
+  },
+  {
+    "version": "v0.3.0",
+    "url": "https://eclipse-score.github.io/persistency/v0.3.0/"
+  },
+  {
+    "version": "v0.3.1",
+    "url": "https://eclipse-score.github.io/persistency/v0.3.1/"
+  },
+  {
+    "version": "v0.3.2",
+    "url": "https://eclipse-score.github.io/persistency/v0.3.2/"
+  },
+  {
+    "version": "v0.4.1",
+    "url": "https://eclipse-score.github.io/persistency/v0.4.1/"
+  },
+  {
+    "version": "v0.5.0",
+    "url": "https://eclipse-score.github.io/persistency/v0.5.0/"
+  },
+  {
+    "version": "v0.6.0",
+    "url": "https://eclipse-score.github.io/persistency/v0.6.0/"
   }
 ]
