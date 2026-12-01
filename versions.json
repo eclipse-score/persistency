@@ -106,5 +106,10 @@
   {
     "version": "v0.6.0",
     "url": "https://eclipse-score.github.io/persistency/v0.6.0/"
+  },
+  {
+    "version": "pr-799",
+    "url": "https://eclipse-score.github.io/persistency/pr-799/",
+    "name": "pr-799 (b1391d5)"
   }
 ]
