@@ -1598,7 +1598,7 @@
   {
     "name": "TestExplicitFlush__test_storage_written_only_at_flush[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "203",
+    "line": "207",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -1612,7 +1612,7 @@
   {
     "name": "TestExplicitFlush__test_flushed_state_loaded_after_restart[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "247",
+    "line": "251",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -1626,7 +1626,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_data_files_are_json[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "293",
+    "line": "297",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -1640,7 +1640,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_hash_files_hold_checksum[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "340",
+    "line": "344",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -1652,9 +1652,37 @@
     "FullyVerifies": "comp_req__kvs__pers_data_csum, comp_req__kvs__pers_data_store_fmt"
   },
   {
+    "name": "TestDataPersistedInFiles__test_data_loaded_from_files[rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
+    "line": "396",
+    "result": "passed",
+    "repo_name": "local_repo",
+    "hash": "",
+    "url": "",
+    "TestType": "requirements-based",
+    "DerivationTechnique": "requirements-analysis",
+    "result_text": "",
+    "PartiallyVerifies": "comp_req__kvs__pers_data_store_bnd",
+    "FullyVerifies": null
+  },
+  {
+    "name": "TestSchemaVersionField__test_schema_version_field[rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
+    "line": "457",
+    "result": "skipped",
+    "repo_name": "local_repo",
+    "hash": "",
+    "url": "",
+    "TestType": "requirements-based",
+    "DerivationTechnique": "requirements-analysis",
+    "result_text": "Data files have no schema version (eclipse-score/persistency#440)",
+    "PartiallyVerifies": null,
+    "FullyVerifies": "comp_req__kvs__pers_data_version, comp_req__kvs__pers_data_schema"
+  },
+  {
     "name": "TestStorageFilePermissions__test_storage_files_have_mode_640[0000-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "417",
+    "line": "553",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -1668,7 +1696,7 @@
   {
     "name": "TestStorageFilePermissions__test_storage_files_have_mode_640[0077-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "417",
+    "line": "553",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -1682,7 +1710,7 @@
   {
     "name": "TestStorageFilePermissions__test_storage_files_have_mode_640[0777-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "417",
+    "line": "553",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -1696,7 +1724,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_storage_files_unchanged[end-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "499",
+    "line": "635",
     "result": "skipped",
     "repo_name": "local_repo",
     "hash": "",
@@ -1710,7 +1738,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_values_loaded_after_restart[end-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "541",
+    "line": "677",
     "result": "skipped",
     "repo_name": "local_repo",
     "hash": "",
@@ -1724,7 +1752,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_storage_files_unchanged[replace-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "499",
+    "line": "635",
     "result": "skipped",
     "repo_name": "local_repo",
     "hash": "",
@@ -1738,7 +1766,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_values_loaded_after_restart[replace-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "541",
+    "line": "677",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -3880,7 +3908,7 @@
   {
     "name": "TestExplicitFlush__test_storage_written_only_at_flush[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "203",
+    "line": "207",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -3894,7 +3922,7 @@
   {
     "name": "TestExplicitFlush__test_flushed_state_loaded_after_restart[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "247",
+    "line": "251",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -3908,7 +3936,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_data_files_are_json[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "293",
+    "line": "297",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -3922,7 +3950,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_hash_files_hold_checksum[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "340",
+    "line": "344",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -3934,9 +3962,37 @@
     "FullyVerifies": "comp_req__kvs__pers_data_csum, comp_req__kvs__pers_data_store_fmt"
   },
   {
+    "name": "TestDataPersistedInFiles__test_data_loaded_from_files[cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
+    "line": "396",
+    "result": "passed",
+    "repo_name": "local_repo",
+    "hash": "",
+    "url": "",
+    "TestType": "requirements-based",
+    "DerivationTechnique": "requirements-analysis",
+    "result_text": "",
+    "PartiallyVerifies": "comp_req__kvs__pers_data_store_bnd",
+    "FullyVerifies": null
+  },
+  {
+    "name": "TestSchemaVersionField__test_schema_version_field[cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
+    "line": "457",
+    "result": "skipped",
+    "repo_name": "local_repo",
+    "hash": "",
+    "url": "",
+    "TestType": "requirements-based",
+    "DerivationTechnique": "requirements-analysis",
+    "result_text": "Data files have no schema version (eclipse-score/persistency#440)",
+    "PartiallyVerifies": null,
+    "FullyVerifies": "comp_req__kvs__pers_data_version, comp_req__kvs__pers_data_schema"
+  },
+  {
     "name": "TestStorageFilePermissions__test_storage_files_have_mode_640[0000-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "417",
+    "line": "553",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -3950,7 +4006,7 @@
   {
     "name": "TestStorageFilePermissions__test_storage_files_have_mode_640[0077-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "417",
+    "line": "553",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -3964,7 +4020,7 @@
   {
     "name": "TestStorageFilePermissions__test_storage_files_have_mode_640[0777-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "417",
+    "line": "553",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -3978,7 +4034,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_storage_files_unchanged[end-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "499",
+    "line": "635",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -3992,7 +4048,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_values_loaded_after_restart[end-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "541",
+    "line": "677",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -4006,7 +4062,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_storage_files_unchanged[replace-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "499",
+    "line": "635",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
@@ -4020,7 +4076,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_values_loaded_after_restart[replace-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "541",
+    "line": "677",
     "result": "passed",
     "repo_name": "local_repo",
     "hash": "",
