@@ -62,6 +62,7 @@ enum class NeedMode : std::uint8_t
     kUnset,
     kOptional,
     kRequired,
+    kIgnored,
 };
 
 /// @brief Whether a filesystem query succeeded and answered "yes".
@@ -77,7 +78,7 @@ bool IsTrue(const score::Result<bool>& result) noexcept
 
 /// @brief Reads an optional `default_load_policy` or `current_load_policy` field as "is the resource required".
 /// @return The mode, `kUnset` if the field is absent, or
-/// `kInvalidConfiguration` for a non-string or unknown value. "ignored" is not accepted in the file.
+/// `kInvalidConfiguration` for a non-string or unknown value.
 score::Result<NeedMode> ParseNeedRequired(const score::json::Object& obj, const std::string_view key) noexcept
 {
     const auto it{obj.find(key)};
@@ -99,7 +100,43 @@ score::Result<NeedMode> ParseNeedRequired(const score::json::Object& obj, const 
     {
         return NeedMode::kRequired;
     }
+    if (value == "ignored")
+    {
+        return NeedMode::kIgnored;
+    }
     return Fail(ErrorCode::kInvalidConfiguration, "unknown need_* value");
+}
+
+/// @brief Maps a parsed `NeedMode` to the corresponding `KvsDefaults` value.
+/// @return `kRequired`, `kOptional` or `kIgnored` matching `mode`. `mode` must not be `kUnset`.
+KvsDefaults ToKvsDefaults(const NeedMode mode) noexcept
+{
+    switch (mode)
+    {
+        case NeedMode::kRequired:
+            return KvsDefaults::kRequired;
+        case NeedMode::kIgnored:
+            return KvsDefaults::kIgnored;
+        case NeedMode::kOptional:
+        default:
+            return KvsDefaults::kOptional;
+    }
+}
+
+/// @brief Maps a parsed `NeedMode` to the corresponding `KvsLoad` value.
+/// @return `kRequired`, `kOptional` or `kIgnored` matching `mode`. `mode` must not be `kUnset`.
+KvsLoad ToKvsLoad(const NeedMode mode) noexcept
+{
+    switch (mode)
+    {
+        case NeedMode::kRequired:
+            return KvsLoad::kRequired;
+        case NeedMode::kIgnored:
+            return KvsLoad::kIgnored;
+        case NeedMode::kOptional:
+        default:
+            return KvsLoad::kOptional;
+    }
 }
 
 /// @brief Parses a single element of the `key_value_storage_list` array.
@@ -151,8 +188,7 @@ score::Result<KvsOpenParameters> ParseConfigEntry(const score::json::Any& elemen
     }
     if (*need_defaults_res != NeedMode::kUnset)
     {
-        params.default_load_policy =
-            (*need_defaults_res == NeedMode::kRequired) ? KvsDefaults::kRequired : KvsDefaults::kOptional;
+        params.default_load_policy = ToKvsDefaults(*need_defaults_res);
     }
 
     const auto need_kvs_res{ParseNeedRequired(entry_obj, kConfigKeyCurrentLoadPolicy)};
@@ -162,7 +198,7 @@ score::Result<KvsOpenParameters> ParseConfigEntry(const score::json::Any& elemen
     }
     if (*need_kvs_res != NeedMode::kUnset)
     {
-        params.current_load_policy = (*need_kvs_res == NeedMode::kRequired) ? KvsLoad::kRequired : KvsLoad::kOptional;
+        params.current_load_policy = ToKvsLoad(*need_kvs_res);
     }
 
     const auto snapshot_max_count_it{entry_obj.find(kConfigKeySnapshotCountLimit)};

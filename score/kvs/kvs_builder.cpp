@@ -76,11 +76,7 @@ score::mw::log::LogStream& operator<<(score::mw::log::LogStream& stream, const K
 
 }  // namespace
 
-KvsBuilder::KvsBuilder(const InstanceId& instance_id, std::shared_ptr<KvsConfigParser> config_parser) noexcept
-    : params_{KvsOpenParameters(instance_id.id)},
-      config_parser_{config_parser ? std::move(config_parser) : std::make_shared<KvsConfigParserImpl>()}
-{
-}
+KvsBuilder::KvsBuilder(const InstanceId& instance_id) noexcept : params_{KvsOpenParameters(instance_id.id)} {}
 
 KvsBuilder& KvsBuilder::Snapshot(const SnapshotId& snapshot_id) noexcept
 {
@@ -144,7 +140,8 @@ score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
     // Apply the configuration-by-file entry to a copy, so the builder keeps its own options.
     KvsOpenParameters params{params_};
     // comp_req__kvs__constraints_priority: file entry > builder setter > built-in default.
-    const auto entry_res{config_parser_->ParseConfigs(params)};
+    KvsConfigParserImpl config_parser{};
+    const auto entry_res{config_parser.ParseConfigs(params)};
     if (!entry_res)
     {
         return score::MakeUnexpected(static_cast<ErrorCode>(*entry_res.error()));

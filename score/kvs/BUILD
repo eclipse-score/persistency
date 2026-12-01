@@ -29,6 +29,7 @@ cc_library(
     name = "kvs",
     srcs = [
         "error.cpp",
+        "internal/kvs_config_parser.h",
         "internal/kvs_config_parser_impl.cpp",
         "internal/kvs_config_parser_impl.h",
         "internal/kvs_constants.h",
@@ -43,8 +44,6 @@ cc_library(
     ],
     hdrs = [
         "error.h",
-        # Included by kvs_builder.h for the injectable configuration-by-file parser.
-        "internal/kvs_config_parser.h",
         "internal/kvs_config_types.h",
         "kvs.h",
         "kvs_builder.h",

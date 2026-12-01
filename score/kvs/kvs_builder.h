@@ -13,7 +13,6 @@
 #ifndef SCORE_KVS_KVS_BUILDER_H
 #define SCORE_KVS_KVS_BUILDER_H
 
-#include "score/kvs/internal/kvs_config_parser.h"
 #include "score/kvs/kvs.h"
 #include <memory>
 #include <optional>
@@ -28,15 +27,13 @@ class KvsBuilder final
   public:
     /// @brief Constructs a KvsBuilder for the given KVS instance.
     ///
-    /// Build() lets `config_parser` override the builder options with its entry for the instance ID.
-    /// The default parser reads `KVS_CONFIG_PATH` or the fallback file `etc/kvs_config.json` in the current working
+    /// Build() lets a configuration-by-file entry override the builder options for the instance ID.
+    /// The parser reads `KVS_CONFIG_PATH` or the fallback file `etc/kvs_config.json` in the current working
     /// directory.
     /// @note comp_req__kvs__constraints_priority
     ///
     /// @param instance_id Unique identifier for the KVS instance, in the range 0..kMaxInstanceCount - 1.
-    /// @param config_parser Configuration-by-file parser applied by Build(). If null, the default parser is used.
-    explicit KvsBuilder(const InstanceId& instance_id,
-                        std::shared_ptr<KvsConfigParser> config_parser = nullptr) noexcept;
+    explicit KvsBuilder(const InstanceId& instance_id) noexcept;
 
     /// @brief Specifies the snapshot identifier to be loaded.
     /// @param snapshot_id Unique identifier for the KVS snapshot.
@@ -166,9 +163,6 @@ class KvsBuilder final
   private:
     /// Open parameters of the instance to build.
     KvsOpenParameters params_;
-
-    /// Configuration-by-file parser applied by Build().
-    std::shared_ptr<KvsConfigParser> config_parser_;
 };
 
 /// @brief Removes the instance registered under the given ID from the registry and destroys it.

@@ -360,6 +360,27 @@ TEST_F(kvs_config_parse, need_mode_values_map_to_expected_modes)
     EXPECT_EQ(params.current_load_policy, KvsLoad::kRequired);
 }
 
+TEST_F(kvs_config_parse, need_mode_ignored_value_maps_to_expected_modes)
+{
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__constraints");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty("Description",
+                   "Check default_load_policy and current_load_policy accept \"ignored\" and map to kIgnored.");
+    SetConfigEnv(WriteConfig(TestInstanceDoc(R"("default_load_policy": "ignored", "current_load_policy": "ignored")")));
+    KvsOpenParameters params{BaseParams(kTestInstanceId)};
+    // BaseParams() already defaults both fields to kIgnored; set them away from kIgnored here so the
+    // assertions below prove the file's "ignored" value is actually applied, not just left untouched.
+    params.default_load_policy = KvsDefaults::kRequired;
+    params.current_load_policy = KvsLoad::kRequired;
+
+    auto res{KvsConfigParserImpl{}.ParseConfigs(params)};
+    ASSERT_TRUE(res);
+    EXPECT_EQ(res.value(), ConfigEntryStatus::kApplied);
+    EXPECT_EQ(params.default_load_policy, KvsDefaults::kIgnored);
+    EXPECT_EQ(params.current_load_policy, KvsLoad::kIgnored);
+}
+
 TEST_F(kvs_config_parse, unreadable_file_is_kvs_file_read_error)
 {
     RecordProperty("PartiallyVerifies", "comp_req__kvs__constraints");

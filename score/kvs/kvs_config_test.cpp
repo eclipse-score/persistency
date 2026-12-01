@@ -22,59 +22,13 @@
 
 #include <gtest/gtest.h>
 
-#include <memory>
-#include <optional>
 #include <string>
-#include <utility>
 #include <variant>
 
 using namespace score::kvs;
 
 namespace
 {
-
-// Test double: records the working directory it receives and either fails, applies no entry (empty working_dir), or
-// applies an entry that sets the given working directory.
-class FakeConfigParser final : public KvsConfigParser
-{
-  public:
-    explicit FakeConfigParser(std::optional<ErrorCode> error, std::string working_dir = {})
-        : error_{error}, working_dir_{std::move(working_dir)}
-    {
-    }
-
-    score::Result<ConfigEntryStatus> ParseConfigs(KvsOpenParameters& params) noexcept override
-    {
-        ++call_count_;
-        received_working_dir_ = params.working_dir;
-        if (error_.has_value())
-        {
-            return score::MakeUnexpected(*error_);
-        }
-        if (working_dir_.empty())
-        {
-            return ConfigEntryStatus::kNotFound;
-        }
-        params.working_dir = working_dir_;
-        return ConfigEntryStatus::kApplied;
-    }
-
-    [[nodiscard]] std::size_t CallCount() const noexcept
-    {
-        return call_count_;
-    }
-
-    [[nodiscard]] const std::string& ReceivedWorkingDir() const noexcept
-    {
-        return received_working_dir_;
-    }
-
-  private:
-    std::optional<ErrorCode> error_;
-    std::string working_dir_;
-    std::size_t call_count_{0U};
-    std::string received_working_dir_;
-};
 
 // snapshot_count_limit written by file entries; differs from the built-in default.
 constexpr std::size_t kFileSnapshotMaxCount{1U};
@@ -238,7 +192,9 @@ TEST_F(kvs_config_builder, invalid_file_fails_build_and_writes_nothing)
     RecordProperty("PartiallyVerifies", "comp_req__kvs__constraints");
     RecordProperty("TestType", "requirements-based");
     RecordProperty("DerivationTechnique", "error-guessing");
-    RecordProperty("Description", "Check an invalid configuration file fails the build without writing storage files.");
+    RecordProperty("Description",
+                   "Check an invalid configuration file fails the build without writing storage files or "
+                   "registering the instance.");
     const std::string dir{SubDir("data")};
     SetConfigEnv(WriteConfig(TestInstanceDoc(R"("snapshot_count_limit": 4)")));
 
@@ -246,6 +202,7 @@ TEST_F(kvs_config_builder, invalid_file_fails_build_and_writes_nothing)
     ASSERT_FALSE(kvs);
     EXPECT_EQ(CodeOf(kvs), ErrorCode::kInvalidConfiguration);
     EXPECT_TRUE(ListDir(dir).empty());
+    EXPECT_FALSE(Unregister(kTestInstanceId));
 }
 
 TEST_F(kvs_config_builder, malformed_json_fails_build)
@@ -398,92 +355,17 @@ TEST_F(kvs_config_builder, directory_env_var_drives_build_end_to_end)
     EXPECT_EQ(std::get<std::string>(value.value().GetValue()), "v");
 }
 
-TEST_F(kvs_config_builder, injected_parser_error_is_propagated_and_registers_nothing)
-{
-    RecordProperty("PartiallyVerifies", "comp_req__kvs__constraints");
-    RecordProperty("TestType", "interface-test");
-    RecordProperty("DerivationTechnique", "error-guessing");
-    RecordProperty("Description", "Check an injected parser error is returned by the build and nothing is registered.");
-    const auto parser{std::make_shared<FakeConfigParser>(ErrorCode::kInvalidConfiguration)};
-    const std::string dir{SubDir("data")};
-
-    auto kvs{KvsBuilder(InstanceId{kTestInstanceId}, parser).WorkingDir(dir).Build()};
-    ASSERT_FALSE(kvs);
-    EXPECT_EQ(static_cast<ErrorCode>(*kvs.error()), ErrorCode::kInvalidConfiguration);
-    EXPECT_EQ(parser->CallCount(), 1U);
-    EXPECT_TRUE(ListDir(dir).empty());
-    EXPECT_FALSE(Unregister(kTestInstanceId));
-}
-
-TEST_F(kvs_config_builder, injected_parser_entry_is_applied_to_opened_kvs)
-{
-    RecordProperty("PartiallyVerifies", "comp_req__kvs__constraints_priority");
-    RecordProperty("TestType", "interface-test");
-    RecordProperty("DerivationTechnique", "design-analysis");
-    RecordProperty("Description", "Check the entry applied by an injected parser takes effect on the opened instance.");
-    const std::string code_dir{SubDir("code")};
-    const std::string file_dir{SubDir("file")};
-    const auto parser{std::make_shared<FakeConfigParser>(std::nullopt, file_dir)};
-
-    auto kvs{KvsBuilder(InstanceId{kTestInstanceId}, parser).WorkingDir(code_dir).Build()};
-    ASSERT_TRUE(kvs);
-    EXPECT_EQ(parser->CallCount(), 1U);
-    EXPECT_TRUE(kvs.value()->SetValue("k", KvsValue{"v"}));
-    EXPECT_TRUE(kvs.value()->Flush());
-    EXPECT_TRUE(IsInside(CurrentKvsFile(*kvs.value()), file_dir));
-    EXPECT_TRUE(ListDir(code_dir).empty());
-}
-
-TEST_F(kvs_config_builder, injected_parser_overrides_a_copy_and_keeps_builder_settings)
-{
-    RecordProperty("PartiallyVerifies", "comp_req__kvs__constraints_priority");
-    RecordProperty("TestType", "interface-test");
-    RecordProperty("DerivationTechnique", "design-analysis");
-    RecordProperty("Description",
-                   "Check every build passes the builder's own settings to the parser, not a previous result.");
-    const std::string code_dir{SubDir("code")};
-    const auto parser{std::make_shared<FakeConfigParser>(std::nullopt, SubDir("file"))};
-    KvsBuilder builder{InstanceId{kTestInstanceId}, parser};
-    builder.WorkingDir(code_dir);
-
-    // Each Build() hands the builder's own settings to the parser, even after an earlier entry was applied.
-    auto first{builder.Build()};
-    ASSERT_TRUE(first);
-    EXPECT_EQ(parser->ReceivedWorkingDir(), code_dir);
-    auto second{builder.Build()};
-    ASSERT_TRUE(second);
-    EXPECT_EQ(parser->CallCount(), 2U);
-    EXPECT_EQ(parser->ReceivedWorkingDir(), code_dir);
-}
-
 TEST_F(kvs_config_builder, out_of_range_instance_id_is_reported_before_parsing)
 {
     RecordProperty("PartiallyVerifies", "comp_req__kvs__multi_instance");
     RecordProperty("TestType", "interface-test");
     RecordProperty("DerivationTechnique", "boundary-values");
     RecordProperty("Description", "Check an out-of-range instance ID is rejected before the configuration is parsed.");
-    const auto parser{std::make_shared<FakeConfigParser>(std::nullopt)};
+    // A configuration file that would fail parsing (malformed JSON) is in place: if the range check ran after
+    // parsing, Build() would report the parse error (kJsonParserError) instead of kInvalidInstanceId.
+    SetConfigEnv(WriteConfig("[1,"));
 
-    auto kvs{KvsBuilder(InstanceId{kMaxInstanceCount}, parser).Build()};
+    auto kvs{KvsBuilder{kMaxInstanceCount}.Build()};
     ASSERT_FALSE(kvs);
-    EXPECT_EQ(static_cast<ErrorCode>(*kvs.error()), ErrorCode::kInvalidInstanceId);
-    EXPECT_EQ(parser->CallCount(), 0U);
-}
-
-TEST_F(kvs_config_builder, null_injected_parser_falls_back_to_default_parser)
-{
-    RecordProperty("PartiallyVerifies", "comp_req__kvs__constraints");
-    RecordProperty("TestType", "interface-test");
-    RecordProperty("DerivationTechnique", "design-analysis");
-    RecordProperty("Description", "Check a null injected parser falls back to the default configuration file parser.");
-    // The default parser reads KVS_CONFIG_PATH, so its entry for the instance is applied.
-    const std::string code_dir{SubDir("code")};
-    const std::string file_dir{SubDir("file")};
-    SetConfigEnv(WriteConfig(TestInstanceDoc(StoragePath(file_dir))));
-
-    auto kvs{KvsBuilder(InstanceId{kTestInstanceId}, nullptr).WorkingDir(code_dir).Build()};
-    ASSERT_TRUE(kvs);
-    EXPECT_TRUE(kvs.value()->SetValue("k", KvsValue{"v"}));
-    EXPECT_TRUE(kvs.value()->Flush());
-    EXPECT_TRUE(IsInside(CurrentKvsFile(*kvs.value()), file_dir));
+    EXPECT_EQ(CodeOf(kvs), ErrorCode::kInvalidInstanceId);
 }
