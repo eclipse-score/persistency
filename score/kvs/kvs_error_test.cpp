@@ -49,6 +49,7 @@ TEST(kvs_MessageFor, MessageFor)
         {ErrorCode::kInvalidKey, "Key is not valid"},
         {ErrorCode::kInstanceParametersMismatch, "Instance exists with different parameters"},
         {ErrorCode::kInvalidInstanceId, "Invalid Instance ID"},
+        {ErrorCode::kInvalidConfiguration, "Invalid configuration"},
     };
     for (const auto& test : test_cases)
     {
