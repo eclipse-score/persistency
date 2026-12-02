@@ -73,8 +73,22 @@ class AccessCase:
     errors: dict[str, str] = field(default_factory=dict)
 
 
-# Access cases by name.
-ACCESS_CASES = {
+# Read and write granted by the other bits or the group bits, to a user who owns no file.
+GRANTED_CASES = {
+    "other_access": AccessCase(
+        rights="chmod 666 *",
+        probe=GRANTED_PROBE,
+        load_mode="required",
+    ),
+    "group_access": AccessCase(
+        rights=f"chgrp {TEST_USER_ID} . * && chmod 770 . && chmod 660 *",
+        probe=GRANTED_PROBE,
+        load_mode="required",
+    ),
+}
+
+# Access denied on open or flush: the scenario fails with the error of the step.
+DENIED_ON_OPEN_OR_FLUSH_CASES = {
     # Read denied on open, in load mode Optional: an unreadable file is not a missing file.
     "data_unreadable": AccessCase(
         rights="chmod 600 kvs_1_0.json",
@@ -112,7 +126,10 @@ ACCESS_CASES = {
         failing_step="flush",
         errors={"cpp": "Physical storage failure", "rust": "PhysicalStorageFailure"},
     ),
-    # Read denied after the open: snapshot restore, and discard after an open that reads no storage.
+}
+
+# Read denied after the open: the scenario logs the error under "load_error" and ends without an error.
+DENIED_ON_RESTORE_OR_DISCARD_CASES = {
     "snapshot_unreadable": AccessCase(
         rights="chmod 600 kvs_1_1.json",
         probe="cat kvs_1_1.json",
@@ -121,6 +138,7 @@ ACCESS_CASES = {
         failing_step="restore snapshot",
         errors={"cpp": "KVS file read error", "rust": "KvsFileReadError"},
     ),
+    # Discard after an open that reads no storage.
     "data_unreadable_on_discard": AccessCase(
         rights="chmod 600 kvs_1_0.json",
         probe="cat kvs_1_0.json",
@@ -130,17 +148,7 @@ ACCESS_CASES = {
         # Rust has no discard API.
         errors={"cpp": "KVS file read error"},
     ),
-    # Read and write granted by the other bits or the group bits, to a user who owns no file.
-    "other_access": AccessCase(rights="chmod 666 *", probe=GRANTED_PROBE, load_mode="required"),
-    "group_access": AccessCase(
-        rights=f"chgrp {TEST_USER_ID} . * && chmod 770 . && chmod 660 *",
-        probe=GRANTED_PROBE,
-        load_mode="required",
-    ),
 }
-
-# Steps whose scenario logs the error under "load_error" and ends without an error.
-LOGGED_STEPS = ("restore snapshot", "discard")
 
 # Exit code of the shell when the probe result does not match the case.
 PROBE_MISMATCH = 3
@@ -157,19 +165,15 @@ RUST_UNMAPPED_PERMISSION_ERROR = "Rust reports a permission error as UnmappedErr
 RUST_NO_DISCARD = "Rust KVS has no API to reload from storage (https://github.com/eclipse-score/persistency/issues/713)"
 
 
-@add_test_properties(
-    partially_verifies=["comp_req__kvs__permission_err_hndl", "comp_req__kvs__permission_control"],
-    test_type="fault-injection",
-    derivation_technique="equivalence-classes",
-)
-@pytest.mark.parametrize("version", ["cpp", "rust"], scope="class")
-@pytest.mark.parametrize("access", list(ACCESS_CASES), scope="class")
-class TestAccessDecidedByFilesystem(CommonScenario):
+# All access cases, by name, for the shared fixtures.
+ACCESS_CASES = GRANTED_CASES | DENIED_ON_OPEN_OR_FLUSH_CASES | DENIED_ON_RESTORE_OR_DISCARD_CASES
+
+
+class AccessScenario(CommonScenario):
     """
-    Verifies that only the filesystem decides if the KVS may read and write its files.
+    Common fixtures of the access tests.
     The KVS runs as a user without root rights, and root owns the files and the folder.
-    When the filesystem denies a read or a write, the open, flush, restore or discard reports an error.
-    When the group or other bits grant the access, the KVS does not refuse it.
+    Each case runs once, in its own folder, with the access rights of the case.
     """
 
     @pytest.fixture(scope="class")
@@ -220,10 +224,9 @@ class TestAccessDecidedByFilesystem(CommonScenario):
         It exits with PROBE_MISMATCH if the filesystem does not deny or grant the probe as the case expects.
         """
         as_user = shlex.join(AS_TEST_USER[execute_checked(target, "uname -s").strip()])
-        case = ACCESS_CASES[access]
         # The probe output is dropped, because the scenario logs go to stdout.
-        probe = f"{as_user} /bin/sh -c {shlex.quote(case.probe)} > /dev/null"
-        expected_probe = probe if case.failing_step is None else f"! {probe}"
+        probe = f"{as_user} /bin/sh -c {shlex.quote(ACCESS_CASES[access].probe)} > /dev/null"
+        expected_probe = probe if access in GRANTED_CASES else f"! {probe}"
         scenario = shlex.join(scenario_command(target_path, scenario_name, test_config))
         # The QNX image has "sh" only as "/bin/sh", not in the PATH.
         return [
@@ -233,65 +236,133 @@ class TestAccessDecidedByFilesystem(CommonScenario):
             f"&& exec {as_user} {scenario}",
         ]
 
-    def test_result_follows_filesystem(
+
+@add_test_properties(
+    partially_verifies=["comp_req__kvs__permission_control"],
+    test_type="requirements-based",
+    derivation_technique="equivalence-classes",
+)
+@pytest.mark.parametrize("version", ["cpp", "rust"], scope="class")
+@pytest.mark.parametrize("access", list(GRANTED_CASES), scope="class")
+class TestAccessGrantedByFilesystem(AccessScenario):
+    """
+    Verifies that the KVS reads and writes its files when the filesystem grants the access.
+    The group or other bits grant the access to a user who owns no file.
+    """
+
+    def test_granted_access_loads_and_stores(
         self,
-        request: pytest.FixtureRequest,
         target: Target,
         target_path: Path,
         temp_dir: Path,
         execution_timeout: float,
+        results: ScenarioResult,
+        logs_info_level: LogContainer,
+    ):
+        """
+        Checks that the KVS loads and flushes its data when the group or other bits grant the access.
+
+        Steps:
+        1. As root, write "kvs_1_0.json" with "stored" = 1, snapshot 1 and a defaults file, and set the rights.
+        2. As the test user (ID 1000), read and write each file and the folder.
+        3. As the test user, open the KVS, set "written" = 2 and flush.
+        4. Open the KVS in a new process and log the stored values.
+
+        Expected result:
+        - Precondition: the filesystem grants the probe.
+        - The open loads "stored" = 1.
+        - The new process loads "stored" = 1 and "written" = 2.
+        """
+        assert results.return_code != PROBE_MISMATCH, f"precondition: probe result does not match: {results.stderr}"
+        assert results.return_code == ResultCode.SUCCESS, results.stderr
+        assert {log.key: log.value for log in logs_info_level.get_logs("key")} == {"stored": 1}
+        config = {"kvs_parameters": {"instance_id": INSTANCE_ID, "dir": str(temp_dir), "kvs_load": "required"}}
+        restart = run_named_scenario(target, target_path, "cit.persistency.stored_values", config, execution_timeout)
+        assert restart.return_code == ResultCode.SUCCESS, restart.stderr
+        assert stored_values(restart, target_path) == {"stored": 1, "written": 2}
+
+
+@add_test_properties(
+    partially_verifies=["comp_req__kvs__permission_err_hndl", "comp_req__kvs__permission_control"],
+    test_type="fault-injection",
+    derivation_technique="equivalence-classes",
+)
+@pytest.mark.parametrize("version", ["cpp", "rust"], scope="class")
+class TestAccessDeniedByFilesystem(AccessScenario):
+    """
+    Verifies that the KVS reports an error when the filesystem denies the access.
+    The open, the flush, the snapshot restore or the discard meets an unreadable file or a read-only folder.
+    """
+
+    @pytest.mark.parametrize("access", list(DENIED_ON_OPEN_OR_FLUSH_CASES), scope="class")
+    def test_denied_open_or_flush_reports_error(
+        self,
+        request: pytest.FixtureRequest,
+        version: str,
+        access: str,
+        results: ScenarioResult,
+    ):
+        """
+        Checks that the open or the flush fails with the error code of the denied access.
+
+        Steps:
+        1. As root, write "kvs_1_0.json" with "stored" = 1, snapshot 1 and a defaults file, and set the rights.
+        2. As the test user (ID 1000), read the file or write to the folder of the case.
+        3. As the test user, open the KVS, set "written" = 2 and flush.
+
+        Expected result:
+        - Precondition: the filesystem denies the probe, and no other step fails.
+        - The step of the case fails with one error, which has the C++ error code of the case.
+
+        Known defect, strict xfail: C++ reads an unreadable optional file as missing (eclipse-score/persistency#800).
+        Known defect, strict xfail: Rust reports every denied access as UnmappedError (eclipse-score/persistency#801).
+        """
+        assert results.return_code != PROBE_MISMATCH, f"precondition: probe result does not match: {results.stderr}"
+        case = ACCESS_CASES[access]
+        prefix = f"Failed to {case.failing_step}: "
+        reported = [line.removeprefix(prefix) for line in results.stderr.splitlines() if line.startswith(prefix)]
+        # The process fails if and only if the step of the case fails.
+        expected_code = ResultCode.PANIC if reported else ResultCode.SUCCESS
+        assert results.return_code == expected_code, f"another step failed: {results.stderr}"
+        if version == "cpp" and access in ("data_unreadable", "defaults_unreadable"):
+            request.applymarker(pytest.mark.xfail(strict=True, reason=CPP_UNREADABLE_AS_MISSING))
+        assert len(reported) == 1, f"expected '{case.failing_step}' to report one error: {results.stderr}"
+        if version == "rust":
+            request.applymarker(pytest.mark.xfail(strict=True, reason=RUST_UNMAPPED_PERMISSION_ERROR))
+        assert reported == [case.errors[version]]
+
+    @pytest.mark.parametrize("access", list(DENIED_ON_RESTORE_OR_DISCARD_CASES), scope="class")
+    def test_denied_restore_or_discard_reports_error(
+        self,
+        request: pytest.FixtureRequest,
         version: str,
         access: str,
         results: ScenarioResult,
         logs_info_level: LogContainer,
     ):
         """
-        Checks that the KVS reports each access that the filesystem denies and does each access that it grants.
+        Checks that the restore or the discard returns the error code of the denied read.
 
         Steps:
         1. As root, write "kvs_1_0.json" with "stored" = 1, snapshot 1 and a defaults file, and set the rights.
-        2. As the test user (ID 1000), run the probe of the case in the folder.
-        3. As the test user, open the KVS, then restore snapshot 1, discard, or set "written" = 2 and flush.
-        4. Only for granted cases, open the KVS in a new process and log the stored values.
+        2. As the test user (ID 1000), read the file of the case.
+        3. As the test user, open the KVS, restore snapshot 1 or discard, and log the error.
 
         Expected result:
-        - Precondition: the filesystem denies or grants the probe as the case expects.
-        - Denied cases: the open, flush, restore or discard reports the expected error code of the case.
-        - Granted cases: the open loads "stored" = 1, and the new process loads "stored" = 1 and "written" = 2.
+        - Precondition: the filesystem denies the probe, and the open succeeds.
+        - The step of the case returns one error, which has the C++ error code of the case.
 
         Known defect, strict xfail: C++ reads an unreadable optional file as missing (eclipse-score/persistency#800).
         Known defect, strict xfail: Rust reports every denied access as UnmappedError (eclipse-score/persistency#801).
         """
         assert results.return_code != PROBE_MISMATCH, f"precondition: probe result does not match: {results.stderr}"
-        logged = {log.key: log.value for log in logs_info_level.get_logs("key")}
+        # The scenario logs the error of the step and ends without an error, so a failure is from another step.
+        assert results.return_code == ResultCode.SUCCESS, f"another step failed: {results.stderr}"
         case = ACCESS_CASES[access]
-        if case.failing_step is None:
-            assert results.return_code == ResultCode.SUCCESS, results.stderr
-            assert logged == {"stored": 1}
-            config = {"kvs_parameters": {"instance_id": INSTANCE_ID, "dir": str(temp_dir), "kvs_load": "required"}}
-            restart = run_named_scenario(
-                target, target_path, "cit.persistency.stored_values", config, execution_timeout
-            )
-            assert restart.return_code == ResultCode.SUCCESS, restart.stderr
-            assert stored_values(restart, target_path) == {"stored": 1, "written": 2}
-            return
-
-        if version == "cpp" and access in ("data_unreadable", "defaults_unreadable", "data_unreadable_on_discard"):
+        reported = [log.load_error for log in logs_info_level.get_logs("load_error")]
+        if version == "cpp" and access == "data_unreadable_on_discard":
             request.applymarker(pytest.mark.xfail(strict=True, reason=CPP_UNREADABLE_AS_MISSING))
-        step = case.failing_step
-        if step in LOGGED_STEPS:
-            assert results.return_code == ResultCode.SUCCESS, results.stderr
-            load_error = logs_info_level.find_log("load_error")
-            assert load_error is not None, f"expected '{step}' to fail with an error, logged values: {logged}"
-            reported = load_error.load_error
-        else:
-            assert results.return_code == ResultCode.PANIC, (
-                f"expected '{step}' to fail with an error, got return code {results.return_code}, "
-                f"logged values: {logged}, stderr: {results.stderr}"
-            )
-            prefix = f"Failed to {step}: "
-            assert prefix in results.stderr, f"another step failed: {results.stderr}"
-            reported = results.stderr.split(prefix, 1)[1].splitlines()[0]
+        assert len(reported) == 1, f"expected '{case.failing_step}' to report one error, logged errors: {reported}"
         if version == "rust":
             request.applymarker(pytest.mark.xfail(strict=True, reason=RUST_UNMAPPED_PERMISSION_ERROR))
-        assert reported == case.errors[version]
+        assert reported == [case.errors[version]]
