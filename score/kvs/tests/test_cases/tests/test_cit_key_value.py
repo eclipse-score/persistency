@@ -15,22 +15,17 @@ from collections.abc import Generator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-from zlib import adler32
 
 import pytest
-from common import CommonScenario, ResultCode, create_defaults_file, temp_dir_common, write_file_on_target
+from common import CommonScenario, ResultCode, create_defaults_file, temp_dir_common, write_file_and_hash_on_target
 from score.itf.plugins.core import Target
 from test_properties import add_test_properties
 from testing_utils import LogContainer, ScenarioResult
 
 INSTANCE_ID = 1
 
-# Storage files written before the open, as an earlier process leaves them after a flush: the key "stored" = 30.
+# Storage written before the open, as an earlier process leaves it after a flush: the key "stored" = 30.
 STORED_DATA = json.dumps({"t": "obj", "v": {"stored": {"t": "i32", "v": 30}}}).encode()
-STORAGE_FILES = {
-    f"kvs_{INSTANCE_ID}_0.json": STORED_DATA,
-    f"kvs_{INSTANCE_ID}_0.hash": adler32(STORED_DATA).to_bytes(length=4, byteorder="big"),
-}
 
 # Default values: only "with_default" has one.
 DEFAULTS = {"with_default": 10}
@@ -137,8 +132,7 @@ class TestQueriesByKeyState(CommonScenario):
         key state and queries the keys.
         """
         create_defaults_file(target, temp_dir, INSTANCE_ID, {key: ("i32", value) for key, value in DEFAULTS.items()})
-        for name, content in STORAGE_FILES.items():
-            write_file_on_target(target, temp_dir / name, content)
+        write_file_and_hash_on_target(target, temp_dir / f"kvs_{INSTANCE_ID}_0.json", STORED_DATA)
         return {
             "kvs_parameters": {
                 "instance_id": INSTANCE_ID,
