@@ -83,6 +83,7 @@ py_itf_test(
         "conftest.py",
         "helpers.py",
         "test_help.py",
+        "test_modify_validate.py",
         "test_store_load.py",
     ],
     args = select(
@@ -105,7 +106,7 @@ py_itf_test(
     }) + [
         "//score/kvs/rust_kvs_tool/tests:kvs_tool_tests_deploy",
     ],
-    plugins = select({
+    plugins = ["@score_itf//score/itf/plugins:attribute_plugin"] + select({
         ":config_linux_x86_64": ["@score_itf//score/itf/plugins:docker_plugin"],
         "//conditions:default": [],
     }),
