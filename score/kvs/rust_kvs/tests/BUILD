@@ -19,6 +19,7 @@ load("@score_rules_imagefs//rules/qnx:ifs.bzl", "qnx_ifs")
 
 # Component integration tests (Rust), run with ITF on a target with the test scenarios installed:
 # a Docker container on Linux, a QEMU VM on QNX.
+# The C++ test scenarios are installed too, for tests that mix both implementations.
 
 pkg_files(
     name = "test_scenarios_pkg",
@@ -27,10 +28,21 @@ pkg_files(
     prefix = "/opt/score_persistency",
 )
 
+pkg_files(
+    name = "cpp_test_scenarios_pkg",
+    testonly = True,
+    srcs = ["//score/kvs/tests/test_scenarios"],
+    attributes = pkg_attributes(mode = "0755"),
+    prefix = "/opt/score_persistency/cpp",
+)
+
 pkg_tar(
     name = "test_scenarios_tar",
     testonly = True,
-    srcs = [":test_scenarios_pkg"],
+    srcs = [
+        ":cpp_test_scenarios_pkg",
+        ":test_scenarios_pkg",
+    ],
 )
 
 oci_image(
@@ -59,6 +71,7 @@ qnx_ifs(
     name = "cit_tests_ifs",
     testonly = True,
     srcs = [
+        ":cpp_test_scenarios_pkg",
         ":test_scenarios_pkg",
         "//tools/integration_testing/environments/qnx8_qemu:qnx_config",
     ],
@@ -77,6 +90,7 @@ py_itf_test(
     args = [
         "-m rust",
         "--rust-target-path=/opt/score_persistency/test_scenarios",
+        "--cpp-target-path=/opt/score_persistency/cpp/test_scenarios",
         "--traces=all",
         "--log-cli-level=DEBUG",
         # One target for the whole session, the scenario fixtures are class-scoped.

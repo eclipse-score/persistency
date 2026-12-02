@@ -169,6 +169,28 @@ def scenario_command(target_path: Path, scenario_name: str, test_config: dict[st
     return [str(target_path), "--name", scenario_name, "--input", json.dumps(test_config)]
 
 
+def scenario_executable(target: Target, version: str, request: pytest.FixtureRequest) -> Path:
+    """
+    Path to test scenario executable on the target.
+
+    Parameters
+    ----------
+    target : Target
+        Target with test scenario executable installed.
+    version : str
+        Test scenario implementation, "cpp" or "rust".
+    request : FixtureRequest
+        Test request built-in fixture.
+    """
+    option = f"--{version}-target-path"
+    target_path = request.config.getoption(option)
+    if target_path is None:
+        raise pytest.UsageError(f'"{option}" must be set')
+    if not _test_path(target, "-x", target_path):
+        raise pytest.UsageError(f'"{option}": no executable at {target_path} on the target')
+    return target_path
+
+
 def run_named_scenario(
     target: Target,
     target_path: Path,
@@ -244,25 +266,8 @@ class CommonScenario(Scenario):
 
     @pytest.fixture(scope="class")
     def target_path(self, target: Target, version: str, request: pytest.FixtureRequest) -> Path:
-        """
-        Path to test scenario executable on the target.
-
-        Parameters
-        ----------
-        target : Target
-            Target with test scenario executable installed.
-        version : str
-            Test scenario implementation, "cpp" or "rust".
-        request : FixtureRequest
-            Test request built-in fixture.
-        """
-        option = f"--{version}-target-path"
-        target_path = request.config.getoption(option)
-        if target_path is None:
-            raise pytest.UsageError(f'"{option}" must be set')
-        if not _test_path(target, "-x", target_path):
-            raise pytest.UsageError(f'"{option}": no executable at {target_path} on the target')
-        return target_path
+        """Path to the test scenario executable of implementation "version", see 'scenario_executable'."""
+        return scenario_executable(target, version, request)
 
     @pytest.fixture(scope="class")
     def command(self, target_path: Path, scenario_name: str, test_config: dict[str, Any]) -> list[str]:

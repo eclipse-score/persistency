@@ -21,6 +21,9 @@ use std::time::{Duration, Instant};
 use test_scenarios_rust::scenario::{Scenario, ScenarioGroup, ScenarioGroupImpl};
 use tracing::info;
 
+/// Time between checks for the release file.
+const HOLD_POLL: Duration = Duration::from_millis(10);
+
 struct MultipleInstanceIds;
 
 impl Scenario for MultipleInstanceIds {
@@ -164,11 +167,33 @@ impl Scenario for SameInstanceIdDifferentValue {
     }
 }
 
+/// Create the input file "create_field", then wait until the input file "wait_field" exists.
+///
+/// Check for the file every "poll" and panic after "timeout_ms" milliseconds.
+fn create_and_wait(v: &Value, create_field: &str, wait_field: &str, poll: Duration) {
+    let create_file = v[create_field]
+        .as_str()
+        .unwrap_or_else(|| panic!("Failed to parse \"{create_field}\" field"));
+    let wait_file = v[wait_field]
+        .as_str()
+        .unwrap_or_else(|| panic!("Failed to parse \"{wait_field}\" field"));
+    let timeout = Duration::from_millis(v["timeout_ms"].as_u64().expect("Failed to parse \"timeout_ms\" field"));
+
+    fs::File::create(create_file).expect("Failed to create file");
+
+    let deadline = Instant::now() + timeout;
+    while !Path::new(wait_file).exists() {
+        assert!(Instant::now() <= deadline, "File did not appear in time: {wait_file}");
+        thread::sleep(poll);
+    }
+}
+
 /// Open the KVS and keep it open until the input file "release_file" exists.
 ///
 /// Create the input file "ready_file" when the KVS is open.
 /// Wait for the release file at most "timeout_ms" milliseconds.
 /// Panic if the open fails or the release file does not appear in time.
+/// With the input "closed_file", close the KVS after the open and create the closed file instead of the ready file.
 /// Log nothing.
 struct HoldInstance;
 
@@ -179,24 +204,16 @@ impl Scenario for HoldInstance {
 
     fn run(&self, input: &str) -> Result<(), String> {
         let v: Value = serde_json::from_str(input).expect("Failed to parse input string");
-        let ready_file = v["ready_file"].as_str().expect("Failed to parse \"ready_file\" field");
-        let release_file = v["release_file"]
-            .as_str()
-            .expect("Failed to parse \"release_file\" field");
-        let timeout = Duration::from_millis(v["timeout_ms"].as_u64().expect("Failed to parse \"timeout_ms\" field"));
         let params = KvsParameters::from_value(&v).expect("Failed to parse parameters");
 
-        // Keep the KVS open until the scenario ends.
-        let _kvs = kvs_instance(params).expect("Failed to create KVS instance");
-        fs::File::create(ready_file).expect("Failed to create ready file");
-
-        let deadline = Instant::now() + timeout;
-        while !Path::new(release_file).exists() {
-            assert!(
-                Instant::now() <= deadline,
-                "Release file did not appear in time: {release_file}"
-            );
-            thread::sleep(Duration::from_millis(10));
+        let kvs = kvs_instance(params).expect("Failed to create KVS instance");
+        if v.get("closed_file").is_some() {
+            // Close the KVS, but keep the process running.
+            drop(kvs);
+            create_and_wait(&v, "closed_file", "release_file", HOLD_POLL);
+        } else {
+            // Keep the KVS open until the scenario ends.
+            create_and_wait(&v, "ready_file", "release_file", HOLD_POLL);
         }
 
         Ok(())
@@ -207,6 +224,8 @@ impl Scenario for HoldInstance {
 ///
 /// Log "opened" = true if the open succeeds.
 /// Log "opened" = false and the error as "open_error" if the open fails.
+/// With the input "start_file", create the input file "waiting_file" and wait for the start file before the open.
+/// With the input "release_file", keep a successful open like "hold_instance".
 struct OpenInstance;
 
 impl Scenario for OpenInstance {
@@ -215,10 +234,20 @@ impl Scenario for OpenInstance {
     }
 
     fn run(&self, input: &str) -> Result<(), String> {
-        let params = KvsParameters::from_json(input).expect("Failed to parse parameters");
+        let v: Value = serde_json::from_str(input).expect("Failed to parse input string");
+        let params = KvsParameters::from_value(&v).expect("Failed to parse parameters");
         let instance_id = usize::from(params.instance_id);
+        if v.get("start_file").is_some() {
+            // Short checks, so processes at the same start file open close together.
+            create_and_wait(&v, "waiting_file", "start_file", Duration::from_millis(1));
+        }
         match kvs_instance(params) {
-            Ok(_) => info!(instance_id, opened = true),
+            Ok(_kvs) => {
+                info!(instance_id, opened = true);
+                if v.get("release_file").is_some() {
+                    create_and_wait(&v, "ready_file", "release_file", HOLD_POLL);
+                }
+            },
             Err(e) => info!(instance_id, opened = false, open_error = format!("{e:?}")),
         }
 
