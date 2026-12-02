@@ -103,5 +103,10 @@
   {
     "version": "v0.6.0",
     "url": "https://eclipse-score.github.io/persistency/v0.6.0/"
+  },
+  {
+    "version": "pr-804",
+    "url": "https://eclipse-score.github.io/persistency/pr-804/",
+    "name": "pr-804 (22dc2ce)"
   }
 ]
