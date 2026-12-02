@@ -14,13 +14,12 @@
 #include "score/kvs/kvs_config_general_test.h"
 
 #include "score/filesystem/filesystem.h"
-#include "score/kvs/internal/kvs_instance_registry.h"
+#include "score/kvs/kvs_general_test.h"
 
 #include <dirent.h>
 #include <algorithm>
 #include <cstdlib>
 #include <fstream>
-#include <mutex>
 
 using namespace score::kvs;
 
@@ -52,19 +51,6 @@ std::string TestInstanceDoc(const std::string& fields)
 {
     return Doc("[{\"instance_id\": " + std::to_string(kTestInstanceId) + (fields.empty() ? "" : ", " + fields) + "}]");
 }
-
-namespace
-{
-
-// Destroys every registered instance, also those still held by a test.
-void ResetRegistry()
-{
-    auto& registry{KvsInstanceRegistry::GetInstance()};
-    const std::lock_guard<std::mutex> lock{registry.mutex};
-    registry.array.fill(nullptr);
-}
-
-}  // namespace
 
 void KvsConfigTest::SetUp()
 {
