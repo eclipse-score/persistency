@@ -420,9 +420,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredAtCompileTime__test_max_count_is_compile_time_value[default-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[default-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 134,
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -432,9 +432,21 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredAtCompileTime__test_max_count_is_compile_time_value[default-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[default-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 134,
+    "line": 220,
+    "need": "comp_req__kvs__constraints_priority",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[default-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__snapshot_max_num_cfg",
     "verify_type": "partially",
     "result": "passed",
@@ -444,9 +456,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredAtCompileTime__test_max_count_is_compile_time_value[builder-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[builder-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 134,
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -456,9 +468,21 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredAtCompileTime__test_max_count_is_compile_time_value[builder-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[builder-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 134,
+    "line": 220,
+    "need": "comp_req__kvs__constraints_priority",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[builder-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__snapshot_max_num_cfg",
     "verify_type": "partially",
     "result": "passed",
@@ -468,9 +492,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[env_file-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[env_file-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "skipped",
@@ -480,9 +504,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[env_file-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[env_file-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "skipped",
@@ -492,9 +516,21 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[env_dir-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[env_file-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
+    "verify_type": "partially",
+    "result": "skipped",
+    "result_text": "Rust KVS has no configuration-file support (#809)",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[env_dir-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "skipped",
@@ -504,9 +540,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[env_dir-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[env_dir-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "skipped",
@@ -516,9 +552,21 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[cwd_fallback-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[env_dir-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
+    "verify_type": "partially",
+    "result": "skipped",
+    "result_text": "Rust KVS has no configuration-file support (#809)",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[cwd_fallback-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "skipped",
@@ -528,9 +576,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[cwd_fallback-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[cwd_fallback-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "skipped",
@@ -540,9 +588,21 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[below_builder-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[cwd_fallback-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
+    "verify_type": "partially",
+    "result": "skipped",
+    "result_text": "Rust KVS has no configuration-file support (#809)",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[below_builder-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "skipped",
@@ -552,9 +612,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[below_builder-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[below_builder-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "skipped",
@@ -564,9 +624,21 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[above_builder-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[below_builder-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
+    "verify_type": "partially",
+    "result": "skipped",
+    "result_text": "Rust KVS has no configuration-file support (#809)",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[above_builder-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "skipped",
@@ -576,9 +648,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[above_builder-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[above_builder-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "skipped",
@@ -588,105 +660,21 @@
     "url": ""
   },
   {
-    "name": "TestConfigFileWithoutValueKeepsBuilderValue__test_max_count_is_builder_value[other_instance-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[above_builder-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 236,
-    "need": "comp_req__kvs__constraints_priority",
-    "verify_type": "partially",
-    "result": "passed",
-    "result_text": "",
-    "repo_name": "score_persistency",
-    "hash": "",
-    "url": ""
-  },
-  {
-    "name": "TestConfigFileWithoutValueKeepsBuilderValue__test_max_count_is_builder_value[limit_unset-rust]",
-    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 236,
-    "need": "comp_req__kvs__constraints_priority",
-    "verify_type": "partially",
-    "result": "passed",
-    "result_text": "",
-    "repo_name": "score_persistency",
-    "hash": "",
-    "url": ""
-  },
-  {
-    "name": "TestFlushOverStorageLimitFails__test_flush_over_limit_fails[builder-rust]",
-    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 291,
-    "need": "comp_req__kvs__constraints",
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
     "verify_type": "partially",
     "result": "skipped",
-    "result_text": "Rust KVS has no storage size limit (#810), and no configuration-file support for the file cases (#809)",
+    "result_text": "Rust KVS has no configuration-file support (#809)",
     "repo_name": "score_persistency",
     "hash": "",
     "url": ""
   },
   {
-    "name": "TestFlushOverStorageLimitFails__test_flush_over_limit_fails[builder-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[other_instance-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 291,
-    "need": "comp_req__kvs__constraints_priority",
-    "verify_type": "partially",
-    "result": "skipped",
-    "result_text": "Rust KVS has no storage size limit (#810), and no configuration-file support for the file cases (#809)",
-    "repo_name": "score_persistency",
-    "hash": "",
-    "url": ""
-  },
-  {
-    "name": "TestFlushOverStorageLimitFails__test_flush_over_limit_fails[file-rust]",
-    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 291,
-    "need": "comp_req__kvs__constraints",
-    "verify_type": "partially",
-    "result": "skipped",
-    "result_text": "Rust KVS has no storage size limit (#810), and no configuration-file support for the file cases (#809)",
-    "repo_name": "score_persistency",
-    "hash": "",
-    "url": ""
-  },
-  {
-    "name": "TestFlushOverStorageLimitFails__test_flush_over_limit_fails[file-rust]",
-    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 291,
-    "need": "comp_req__kvs__constraints_priority",
-    "verify_type": "partially",
-    "result": "skipped",
-    "result_text": "Rust KVS has no storage size limit (#810), and no configuration-file support for the file cases (#809)",
-    "repo_name": "score_persistency",
-    "hash": "",
-    "url": ""
-  },
-  {
-    "name": "TestFlushOverStorageLimitFails__test_flush_over_limit_fails[file_below_builder-rust]",
-    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 291,
-    "need": "comp_req__kvs__constraints",
-    "verify_type": "partially",
-    "result": "skipped",
-    "result_text": "Rust KVS has no storage size limit (#810), and no configuration-file support for the file cases (#809)",
-    "repo_name": "score_persistency",
-    "hash": "",
-    "url": ""
-  },
-  {
-    "name": "TestFlushOverStorageLimitFails__test_flush_over_limit_fails[file_below_builder-rust]",
-    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 291,
-    "need": "comp_req__kvs__constraints_priority",
-    "verify_type": "partially",
-    "result": "skipped",
-    "result_text": "Rust KVS has no storage size limit (#810), and no configuration-file support for the file cases (#809)",
-    "repo_name": "score_persistency",
-    "hash": "",
-    "url": ""
-  },
-  {
-    "name": "TestFlushWithinStorageLimitSucceeds__test_flushes_succeed[no_limit-rust]",
-    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 338,
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -696,9 +684,9 @@
     "url": ""
   },
   {
-    "name": "TestFlushWithinStorageLimitSucceeds__test_flushes_succeed[no_limit-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[other_instance-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 338,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "passed",
@@ -708,9 +696,21 @@
     "url": ""
   },
   {
-    "name": "TestFlushWithinStorageLimitSucceeds__test_flushes_succeed[file_above_builder-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[other_instance-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 338,
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[limit_unset-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -720,9 +720,141 @@
     "url": ""
   },
   {
-    "name": "TestFlushWithinStorageLimitSucceeds__test_flushes_succeed[file_above_builder-rust]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[limit_unset-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 338,
+    "line": 220,
+    "need": "comp_req__kvs__constraints_priority",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[limit_unset-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[builder-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
+    "need": "comp_req__kvs__constraints",
+    "verify_type": "partially",
+    "result": "skipped",
+    "result_text": "Rust KVS has no storage size limit (#810)",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[builder-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
+    "need": "comp_req__kvs__constraints_priority",
+    "verify_type": "partially",
+    "result": "skipped",
+    "result_text": "Rust KVS has no storage size limit (#810)",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[file-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
+    "need": "comp_req__kvs__constraints",
+    "verify_type": "partially",
+    "result": "skipped",
+    "result_text": "Rust KVS has no storage size limit (#810), and no configuration-file support for the file cases (#809)",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[file-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
+    "need": "comp_req__kvs__constraints_priority",
+    "verify_type": "partially",
+    "result": "skipped",
+    "result_text": "Rust KVS has no storage size limit (#810), and no configuration-file support for the file cases (#809)",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[file_below_builder-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
+    "need": "comp_req__kvs__constraints",
+    "verify_type": "partially",
+    "result": "skipped",
+    "result_text": "Rust KVS has no storage size limit (#810), and no configuration-file support for the file cases (#809)",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[file_below_builder-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
+    "need": "comp_req__kvs__constraints_priority",
+    "verify_type": "partially",
+    "result": "skipped",
+    "result_text": "Rust KVS has no storage size limit (#810), and no configuration-file support for the file cases (#809)",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[no_limit-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
+    "need": "comp_req__kvs__constraints",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[no_limit-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
+    "need": "comp_req__kvs__constraints_priority",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[file_above_builder-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
+    "need": "comp_req__kvs__constraints",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[file_above_builder-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "passed",
@@ -10944,9 +11076,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredAtCompileTime__test_max_count_is_compile_time_value[default-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[default-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 134,
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -10956,9 +11088,21 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredAtCompileTime__test_max_count_is_compile_time_value[default-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[default-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 134,
+    "line": 220,
+    "need": "comp_req__kvs__constraints_priority",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[default-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__snapshot_max_num_cfg",
     "verify_type": "partially",
     "result": "passed",
@@ -10968,9 +11112,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredAtCompileTime__test_max_count_is_compile_time_value[builder-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[builder-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 134,
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -10980,9 +11124,21 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredAtCompileTime__test_max_count_is_compile_time_value[builder-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[builder-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 134,
+    "line": 220,
+    "need": "comp_req__kvs__constraints_priority",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[builder-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__snapshot_max_num_cfg",
     "verify_type": "partially",
     "result": "passed",
@@ -10992,9 +11148,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[env_file-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[env_file-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -11004,9 +11160,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[env_file-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[env_file-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "passed",
@@ -11016,9 +11172,21 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[env_dir-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[env_file-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[env_dir-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -11028,9 +11196,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[env_dir-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[env_dir-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "passed",
@@ -11040,9 +11208,21 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[cwd_fallback-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[env_dir-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[cwd_fallback-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -11052,9 +11232,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[cwd_fallback-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[cwd_fallback-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "passed",
@@ -11064,9 +11244,21 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[below_builder-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[cwd_fallback-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[below_builder-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -11076,9 +11268,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[below_builder-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[below_builder-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "passed",
@@ -11088,9 +11280,21 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[above_builder-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[below_builder-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[above_builder-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -11100,9 +11304,9 @@
     "url": ""
   },
   {
-    "name": "TestConstraintConfiguredByFile__test_max_count_is_file_value[above_builder-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[above_builder-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 178,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "passed",
@@ -11112,10 +11316,10 @@
     "url": ""
   },
   {
-    "name": "TestConfigFileWithoutValueKeepsBuilderValue__test_max_count_is_builder_value[other_instance-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[above_builder-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 236,
-    "need": "comp_req__kvs__constraints_priority",
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
     "verify_type": "partially",
     "result": "passed",
     "result_text": "",
@@ -11124,21 +11328,9 @@
     "url": ""
   },
   {
-    "name": "TestConfigFileWithoutValueKeepsBuilderValue__test_max_count_is_builder_value[limit_unset-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[other_instance-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 236,
-    "need": "comp_req__kvs__constraints_priority",
-    "verify_type": "partially",
-    "result": "passed",
-    "result_text": "",
-    "repo_name": "score_persistency",
-    "hash": "",
-    "url": ""
-  },
-  {
-    "name": "TestFlushOverStorageLimitFails__test_flush_over_limit_fails[builder-cpp]",
-    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 291,
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -11148,9 +11340,9 @@
     "url": ""
   },
   {
-    "name": "TestFlushOverStorageLimitFails__test_flush_over_limit_fails[builder-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[other_instance-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 291,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "passed",
@@ -11160,9 +11352,21 @@
     "url": ""
   },
   {
-    "name": "TestFlushOverStorageLimitFails__test_flush_over_limit_fails[file-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[other_instance-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 291,
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[limit_unset-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 220,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -11172,9 +11376,9 @@
     "url": ""
   },
   {
-    "name": "TestFlushOverStorageLimitFails__test_flush_over_limit_fails[file-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[limit_unset-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 291,
+    "line": 220,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "passed",
@@ -11184,9 +11388,21 @@
     "url": ""
   },
   {
-    "name": "TestFlushOverStorageLimitFails__test_flush_over_limit_fails[file_below_builder-cpp]",
+    "name": "TestSnapshotMaxCountConstraint__test_max_count[limit_unset-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 291,
+    "line": 220,
+    "need": "comp_req__kvs__snapshot_max_num_cfg",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[builder-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -11196,9 +11412,9 @@
     "url": ""
   },
   {
-    "name": "TestFlushOverStorageLimitFails__test_flush_over_limit_fails[file_below_builder-cpp]",
+    "name": "TestStorageLimitConstraint__test_large_flush[builder-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 291,
+    "line": 284,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "passed",
@@ -11208,9 +11424,9 @@
     "url": ""
   },
   {
-    "name": "TestFlushWithinStorageLimitSucceeds__test_flushes_succeed[no_limit-cpp]",
+    "name": "TestStorageLimitConstraint__test_large_flush[file-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 338,
+    "line": 284,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -11220,9 +11436,9 @@
     "url": ""
   },
   {
-    "name": "TestFlushWithinStorageLimitSucceeds__test_flushes_succeed[no_limit-cpp]",
+    "name": "TestStorageLimitConstraint__test_large_flush[file-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 338,
+    "line": 284,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "passed",
@@ -11232,9 +11448,9 @@
     "url": ""
   },
   {
-    "name": "TestFlushWithinStorageLimitSucceeds__test_flushes_succeed[file_above_builder-cpp]",
+    "name": "TestStorageLimitConstraint__test_large_flush[file_below_builder-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 338,
+    "line": 284,
     "need": "comp_req__kvs__constraints",
     "verify_type": "partially",
     "result": "passed",
@@ -11244,9 +11460,57 @@
     "url": ""
   },
   {
-    "name": "TestFlushWithinStorageLimitSucceeds__test_flushes_succeed[file_above_builder-cpp]",
+    "name": "TestStorageLimitConstraint__test_large_flush[file_below_builder-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
-    "line": 338,
+    "line": 284,
+    "need": "comp_req__kvs__constraints_priority",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[no_limit-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
+    "need": "comp_req__kvs__constraints",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[no_limit-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
+    "need": "comp_req__kvs__constraints_priority",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[file_above_builder-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
+    "need": "comp_req__kvs__constraints",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "TestStorageLimitConstraint__test_large_flush[file_above_builder-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_constraints.py",
+    "line": 284,
     "need": "comp_req__kvs__constraints_priority",
     "verify_type": "partially",
     "result": "passed",
