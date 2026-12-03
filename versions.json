@@ -1,8 +1,7 @@
 [
   {
     "version": "main",
-    "url": "https://eclipse-score.github.io/persistency/main/",
-    "name": "main (1d4ee58)"
+    "url": "https://eclipse-score.github.io/persistency/main/"
   },
   {
     "version": "pr-434",
@@ -17,10 +16,6 @@
     "version": "pr-553",
     "url": "https://eclipse-score.github.io/persistency/pr-553/",
     "name": "pr-553 (79c8b20)"
-  },
-  {
-    "version": "pr-573",
-    "url": "https://eclipse-score.github.io/persistency/pr-573/"
   },
   {
     "version": "pr-690",
@@ -41,34 +36,9 @@
     "url": "https://eclipse-score.github.io/persistency/pr-778/"
   },
   {
-    "version": "pr-788",
-    "url": "https://eclipse-score.github.io/persistency/pr-788/",
-    "name": "pr-788 (f1b5e97)"
-  },
-  {
-    "version": "pr-790",
-    "url": "https://eclipse-score.github.io/persistency/pr-790/",
-    "name": "pr-790 (60c45a5)"
-  },
-  {
-    "version": "pr-791",
-    "url": "https://eclipse-score.github.io/persistency/pr-791/",
-    "name": "pr-791 (96d7122)"
-  },
-  {
-    "version": "pr-792",
-    "url": "https://eclipse-score.github.io/persistency/pr-792/",
-    "name": "pr-792 (2347b27)"
-  },
-  {
     "version": "pr-797",
     "url": "https://eclipse-score.github.io/persistency/pr-797/",
     "name": "pr-797 (11aaaf1)"
-  },
-  {
-    "version": "pr-798",
-    "url": "https://eclipse-score.github.io/persistency/pr-798/",
-    "name": "pr-798 (6f3d1e1)"
   },
   {
     "version": "pr-802",
@@ -76,9 +46,9 @@
     "name": "pr-802 (838cbee)"
   },
   {
-    "version": "pr-803",
-    "url": "https://eclipse-score.github.io/persistency/pr-803/",
-    "name": "pr-803 (6fa5f70)"
+    "version": "pr-804",
+    "url": "https://eclipse-score.github.io/persistency/pr-804/",
+    "name": "pr-804 (22dc2ce)"
   },
   {
     "version": "v0.3.0",
@@ -103,10 +73,5 @@
   {
     "version": "v0.6.0",
     "url": "https://eclipse-score.github.io/persistency/v0.6.0/"
-  },
-  {
-    "version": "pr-804",
-    "url": "https://eclipse-score.github.io/persistency/pr-804/",
-    "name": "pr-804 (22dc2ce)"
   }
 ]
