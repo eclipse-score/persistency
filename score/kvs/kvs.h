@@ -47,7 +47,8 @@ namespace score::kvs
 /// Shared pointers are obtained with `KvsBuilder::Build()`.
 /// The first build of an instance ID loads its data from disk.
 /// Later builds reuse the registered object without reading the files again.
-/// A later build with different builder options fails with `kInstanceParametersMismatch`.
+/// Each build applies the configuration-by-file entry (if any) to its builder options.
+/// A later build whose effective options differ fails with `kInstanceParametersMismatch`.
 ///
 /// @todo(https://github.com/eclipse-score/persistency/issues/620): Introduce a public KVS interface.
 /// Make Kvs its hidden implementation and remove the temporary KvsBuilder friendship.

@@ -26,6 +26,12 @@ class KvsBuilder final
 {
   public:
     /// @brief Constructs a KvsBuilder for the given KVS instance.
+    ///
+    /// Build() lets a configuration-by-file entry override the builder options for the instance ID.
+    /// The parser reads `KVS_CONFIG_PATH` or the fallback file `etc/kvs_config.json` in the current working
+    /// directory.
+    /// @note comp_req__kvs__constraints_priority
+    ///
     /// @param instance_id Unique identifier for the KVS instance, in the range 0..kMaxInstanceCount - 1.
     explicit KvsBuilder(const InstanceId& instance_id) noexcept;
 
@@ -72,12 +78,28 @@ class KvsBuilder final
 
     /// @brief Builds and opens the Kvs instance with the configured options.
     ///
-    /// Builds for the same instance ID and options return the same object retained by the registry.
+    /// Before opening, the configuration-by-file entry of the instance ID is applied, if one exists.
+    /// Each field set in that entry overrides the corresponding builder option (file > builder setter > default).
+    /// The configuration file is `KVS_CONFIG_PATH` (a directory or a file), or otherwise
+    /// `etc/kvs_config.json` relative to the current working directory (not the binary location) if it exists.
+    /// The builder itself is not modified.
+    /// @note comp_req__kvs__constraints_priority
+    ///
+    /// The instance ID is range-checked before the configuration file is read. The file is then read and applied on
+    /// every Build() call; if the instance is already open, the resulting effective parameters are compared against
+    /// the ones it was opened with. A later edit of the file is picked up by the next Build() of that instance ID,
+    /// but is rejected as a mismatch unless it produces the same effective parameters as before.
+    ///
+    /// Builds for the same instance ID and effective parameters return the same object retained by the registry.
     /// After `Unregister()`, a later build creates a new object.
     ///
     /// @return The opened store on success, or an ErrorCode on failure:
+    /// - `kFileNotFound` if `KVS_CONFIG_PATH` names a missing configuration file or directory.
+    /// - `kKvsFileReadError` if the configuration file cannot be read.
+    /// - `kJsonParserError` if the configuration file is not valid JSON.
+    /// - `kInvalidConfiguration` if the configuration file is structurally or semantically invalid.
     /// - `kInvalidInstanceId` if the instance ID is not below `kMaxInstanceCount`.
-    /// - `kInstanceParametersMismatch` if the instance is already open with different parameters.
+    /// - `kInstanceParametersMismatch` if the instance is already open with different effective parameters.
     /// - `kKvsFileReadError` if a required defaults or KVS file cannot be read.
     /// - `kKvsHashFileReadError` if the hash file of an existing defaults or KVS file cannot be read.
     /// - `kValidationFailed` if a defaults or KVS file does not match its hash.

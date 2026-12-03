@@ -69,6 +69,8 @@ std::string_view KvsErrorDomain::MessageFor(const score::result::ErrorCode& code
             return "Instance exists with different parameters";
         case ErrorCode::kInvalidInstanceId:
             return "Invalid Instance ID";
+        case ErrorCode::kInvalidConfiguration:
+            return "Invalid configuration";
         default:
             return "Unknown Error!";
     }
