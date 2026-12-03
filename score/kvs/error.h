@@ -13,7 +13,6 @@
 #ifndef SCORE_KVS_ERROR_H
 #define SCORE_KVS_ERROR_H
 
-#include "score/kvs/deprecated_namespace.h"
 #include "score/result/result.h"
 #include <string_view>
 
@@ -91,48 +90,6 @@ enum class ErrorCode : score::result::ErrorCode
 
     /// Invalid configuration (configuration-by-file document malformed or out of range).
     kInvalidConfiguration = 24,
-
-    // Deprecated enumerators.
-    // Each one is an alias of its k-prefixed replacement and is removed in a future release.
-    UnmappedError [[deprecated("Use kUnmappedError instead. This name is removed in a future release.")]] =
-        kUnmappedError,
-    FileNotFound [[deprecated("Use kFileNotFound instead. This name is removed in a future release.")]] = kFileNotFound,
-    KvsFileReadError [[deprecated("Use kKvsFileReadError instead. This name is removed in a future release.")]] =
-        kKvsFileReadError,
-    KvsHashFileReadError
-        [[deprecated("Use kKvsHashFileReadError instead. This name is removed in a future release.")]] =
-            kKvsHashFileReadError,
-    JsonParserError [[deprecated("Use kJsonParserError instead. This name is removed in a future release.")]] =
-        kJsonParserError,
-    JsonGeneratorError [[deprecated("Use kJsonGeneratorError instead. This name is removed in a future release.")]] =
-        kJsonGeneratorError,
-    PhysicalStorageFailure
-        [[deprecated("Use kPhysicalStorageFailure instead. This name is removed in a future release.")]] =
-            kPhysicalStorageFailure,
-    IntegrityCorrupted [[deprecated("Use kIntegrityCorrupted instead. This name is removed in a future release.")]] =
-        kIntegrityCorrupted,
-    ValidationFailed [[deprecated("Use kValidationFailed instead. This name is removed in a future release.")]] =
-        kValidationFailed,
-    EncryptionFailed [[deprecated("Use kEncryptionFailed instead. This name is removed in a future release.")]] =
-        kEncryptionFailed,
-    ResourceBusy [[deprecated("Use kResourceBusy instead. This name is removed in a future release.")]] = kResourceBusy,
-    OutOfStorageSpace [[deprecated("Use kOutOfStorageSpace instead. This name is removed in a future release.")]] =
-        kOutOfStorageSpace,
-    QuotaExceeded [[deprecated("Use kQuotaExceeded instead. This name is removed in a future release.")]] =
-        kQuotaExceeded,
-    AuthenticationFailed
-        [[deprecated("Use kAuthenticationFailed instead. This name is removed in a future release.")]] =
-            kAuthenticationFailed,
-    KeyNotFound [[deprecated("Use kKeyNotFound instead. This name is removed in a future release.")]] = kKeyNotFound,
-    SerializationFailed [[deprecated("Use kSerializationFailed instead. This name is removed in a future release.")]] =
-        kSerializationFailed,
-    InvalidSnapshotId [[deprecated("Use kInvalidSnapshotId instead. This name is removed in a future release.")]] =
-        kInvalidSnapshotId,
-    ConversionFailed [[deprecated("Use kConversionFailed instead. This name is removed in a future release.")]] =
-        kConversionFailed,
-    InvalidValueType [[deprecated("Use kInvalidValueType instead. This name is removed in a future release.")]] =
-        kInvalidValueType,
-    InvalidKey [[deprecated("Use kInvalidKey instead. This name is removed in a future release.")]] = kInvalidKey,
 };
 
 /// @brief Error domain translating `ErrorCode` codes to human-readable messages.

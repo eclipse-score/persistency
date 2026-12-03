@@ -17,10 +17,6 @@ use crate::log::ScoreDebug;
 /// Maximum key length in bytes.
 pub const MAX_KEY_LENGTH_BYTES: usize = 32;
 
-/// Maximum key length in bytes.
-#[deprecated(note = "Use `MAX_KEY_LENGTH_BYTES` instead.")]
-pub const KVS_MAX_KEY_LENGTH_BYTES: usize = MAX_KEY_LENGTH_BYTES;
-
 /// Validate that:
 /// - Key length is in valid range - (0; `MAX_KEY_LENGTH_BYTES`>.
 /// - Key consists solely of printable ASCII characters (0x20 - 0x7E).
