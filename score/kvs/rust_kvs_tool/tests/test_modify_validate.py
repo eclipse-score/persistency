@@ -54,6 +54,16 @@ DEFAULTS_HASH = hash_of(DEFAULTS_DATA)
 MALFORMED_DATA = STORED_DATA[:-1]
 # Valid JSON with a value that is not a valid KVS value: 300 is out of the i8 range.
 INVALID_VALUE_DATA = json.dumps({"t": "obj", "v": {"k": {"t": "i8", "v": 300}}}).encode()
+# Data file with an empty key.
+EMPTY_KEY_DATA = json.dumps({"t": "obj", "v": {"": {"t": "str", "v": "a"}}}).encode()
+# Data file with a 33-byte key, one byte over the limit.
+LONG_KEY_DATA = json.dumps({"t": "obj", "v": {"k" * 33: {"t": "str", "v": "a"}}}).encode()
+# Data file with a key that is not ASCII.
+NON_ASCII_KEY_DATA = json.dumps({"t": "obj", "v": {"\u00e9": {"t": "str", "v": "a"}}}, ensure_ascii=False).encode()
+# Valid JSON whose top level is a typed array instead of an object.
+NOT_OBJECT_DATA = json.dumps({"t": "arr", "v": []}).encode()
+# Malformed default-values file: the valid default-values file without its last byte.
+MALFORMED_DEFAULTS_DATA = DEFAULTS_DATA[:-1]
 
 
 @dataclass(frozen=True)
@@ -77,12 +87,12 @@ MODIFY_CASES = {
 @dataclass(frozen=True)
 class InvalidState:
     """
-    Storage files that fail validation, the error code that the tool reports, and known-defect marks.
+    Storage files that fail validation, the error code that the tool reports, and a known-defect reason.
     """
 
     files: dict[str, bytes]
     error: str
-    marks: tuple[pytest.MarkDecorator, ...] = ()
+    known_defect: str | None = None
 
 
 INVALID_STATES = {
@@ -98,13 +108,8 @@ INVALID_STATES = {
     "hash_missing": InvalidState(
         {DATA_FILE: STORED_DATA},
         "KvsHashFileReadError",
-        marks=(
-            pytest.mark.xfail(
-                strict=True,
-                reason="The tool opens a data file without its hash file as empty storage "
-                "(eclipse-score/persistency#729)",
-            ),
-        ),
+        known_defect="The tool opens a data file without its hash file as empty storage "
+        "(eclipse-score/persistency#770)",
     ),
     "defaults_modified": InvalidState(
         {
@@ -114,6 +119,28 @@ INVALID_STATES = {
             DEFAULTS_HASH_FILE: DEFAULTS_HASH,
         },
         "ValidationFailed",
+    ),
+    "key_empty": InvalidState({DATA_FILE: EMPTY_KEY_DATA, HASH_FILE: hash_of(EMPTY_KEY_DATA)}, "InvalidKey"),
+    "key_too_long": InvalidState({DATA_FILE: LONG_KEY_DATA, HASH_FILE: hash_of(LONG_KEY_DATA)}, "InvalidKey"),
+    "key_not_ascii": InvalidState(
+        {DATA_FILE: NON_ASCII_KEY_DATA, HASH_FILE: hash_of(NON_ASCII_KEY_DATA)}, "InvalidKey"
+    ),
+    "top_level_not_object": InvalidState(
+        {DATA_FILE: NOT_OBJECT_DATA, HASH_FILE: hash_of(NOT_OBJECT_DATA)}, "JsonParserError"
+    ),
+    "defaults_hash_missing": InvalidState(
+        {DATA_FILE: STORED_DATA, HASH_FILE: STORED_HASH, DEFAULTS_FILE: DEFAULTS_DATA},
+        "KvsHashFileReadError",
+        known_defect="The tool ignores a default-values file without its hash file (eclipse-score/persistency#770)",
+    ),
+    "defaults_malformed": InvalidState(
+        {
+            DATA_FILE: STORED_DATA,
+            HASH_FILE: STORED_HASH,
+            DEFAULTS_FILE: MALFORMED_DEFAULTS_DATA,
+            DEFAULTS_HASH_FILE: hash_of(MALFORMED_DEFAULTS_DATA),
+        },
+        "JsonParserError",
     ),
 }
 
@@ -176,11 +203,11 @@ def test_view_defaults(target, deployed_package: Path, data_dir: Path):
     test_type="fault-injection",
     derivation_technique="error-guessing",
 )
-@pytest.mark.parametrize(
-    "state", [pytest.param(state, id=name, marks=state.marks) for name, state in INVALID_STATES.items()]
-)
+@pytest.mark.parametrize("state", [pytest.param(state, id=name) for name, state in INVALID_STATES.items()])
 @pytest.mark.parametrize("operation", ["listkeys", "setkey -k added -p c"], ids=["view", "modify"])
-def test_validate(target, deployed_package: Path, data_dir: Path, operation: str, state: InvalidState):
+def test_validate(
+    request: pytest.FixtureRequest, target, deployed_package: Path, data_dir: Path, operation: str, state: InvalidState
+):
     """
     The tool reports storage files that fail validation and does not change them.
 
@@ -196,6 +223,9 @@ def test_validate(target, deployed_package: Path, data_dir: Path, operation: str
     for name, content in state.files.items():
         write_file(target, data_dir / name, content)
     files_before = execute(target, f"cd {data_dir} && cksum *")
+    # A known defect may fail only the checks below, not the preparation above.
+    if state.known_defect:
+        request.applymarker(pytest.mark.xfail(strict=True, raises=AssertionError, reason=state.known_defect))
 
     exit_code, output = target.execute(f"exec {deployed_package}/kvs_tool -d {data_dir} -o {operation} 2>&1")
 
