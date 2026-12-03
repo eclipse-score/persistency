@@ -427,6 +427,29 @@ class FailedFlush final : public Scenario
     }
 };
 
+/// @brief Opens the KVS, logs every stored key with its I32 value, sets "written" to 2 and flushes.
+///
+/// Throws if the open, the set or the flush fails.
+/// The message names the failed step and the error.
+class SetAndFlush final : public Scenario
+{
+  public:
+    ~SetAndFlush() final = default;
+
+    std::string name() const final
+    {
+        return "set_and_flush";
+    }
+
+    void run(const std::string& input) const final
+    {
+        auto kvs{KvsInstance(KvsParameters::FromJson(input))};
+        LogStoredValues(*kvs);
+        Check("set written", kvs->SetValue("written", KvsValue{2}));
+        Check("flush", kvs->Flush());
+    }
+};
+
 ScenarioGroup::Ptr PersistencyGroup()
 {
     return ScenarioGroup::Ptr{new ScenarioGroupImpl{"persistency",
@@ -436,6 +459,7 @@ ScenarioGroup::Ptr PersistencyGroup()
                                                      std::make_shared<ValuesAfterDiscard>(),
                                                      std::make_shared<FlushValueTypes>(),
                                                      std::make_shared<RecoverFromSnapshot>(),
-                                                     std::make_shared<FailedFlush>()},
+                                                     std::make_shared<FailedFlush>(),
+                                                     std::make_shared<SetAndFlush>()},
                                                     {}}};
 }
