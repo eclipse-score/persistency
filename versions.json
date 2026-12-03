@@ -74,5 +74,10 @@
   {
     "version": "v0.6.0",
     "url": "https://eclipse-score.github.io/persistency/v0.6.0/"
+  },
+  {
+    "version": "pr-805",
+    "url": "https://eclipse-score.github.io/persistency/pr-805/",
+    "name": "pr-805 (64d51b0)"
   }
 ]
