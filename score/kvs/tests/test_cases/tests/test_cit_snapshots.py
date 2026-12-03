@@ -12,11 +12,21 @@
 # *******************************************************************************
 import json
 from collections.abc import Generator
+from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
+from zlib import adler32
 
 import pytest
-from common import CommonScenario, ResultCode, path_exists, temp_dir_common, write_file_and_hash_on_target
+from common import (
+    CommonScenario,
+    ResultCode,
+    path_exists,
+    temp_dir_common,
+    write_file_and_hash_on_target,
+    write_file_on_target,
+)
 from score.itf.plugins.core import Target
 from test_properties import add_test_properties
 from testing_utils import LogContainer, ScenarioResult
@@ -25,6 +35,72 @@ pytestmark = pytest.mark.parametrize("version", ["rust", "cpp"], scope="class")
 
 # Slot indices to restore: 2**32 + 1 becomes 1 if cut to 32 bits.
 RESTORED_SLOT_INDICES = [0, 1, 2, 3, 4, 2**32 + 1]
+
+# File indices written by "prepared" in the explicit snapshot operations test, 0 is the current storage.
+PREPARED_INDICES = {"full": [0, 1, 2, 3], "current_only": [0]}
+
+
+@dataclass(frozen=True)
+class OperationStep:
+    """A call of the 'explicit_snapshot_operations' scenario, its result and the value of "slot" in memory after it."""
+
+    name: str
+    slot: str | None
+    result: str | None = "ok"
+
+
+# Steps by version. "before_open" and "drop" have no KVS.
+SNAPSHOT_OPERATION_STEPS = {
+    "cpp": [
+        OperationStep("before_open", "none"),
+        OperationStep("open", "0"),
+        OperationStep("set", "10"),
+        OperationStep("remove", "absent"),
+        OperationStep("reset", "absent"),
+        OperationStep("discard", "0"),
+        OperationStep("set", "11"),
+        OperationStep("restore_invalid", "11", "error"),
+        OperationStep("snapshot_count", "11"),
+        # Result and slot depend on "prepared", see RESTORE_OUTCOME.
+        OperationStep("restore", None, None),
+        OperationStep("set", "12"),
+        OperationStep("flush", "12"),
+        OperationStep("drop", "none"),
+    ]
+}
+# eclipse-score/persistency#713: Rust has no discard call.
+SNAPSHOT_OPERATION_STEPS["rust"] = [step for step in SNAPSHOT_OPERATION_STEPS["cpp"] if step.name != "discard"]
+
+# Current storage files written before open, by state: "damaged" has "slot" = 0 and the hash of other content.
+CURRENT_STORAGE_FILES: dict[str, dict[str, bytes]] = {
+    "missing": {},
+    "damaged": {
+        "kvs_1_0.json": json.dumps({"t": "obj", "v": {"slot": {"t": "i32", "v": 0}}}).encode(),
+        "kvs_1_0.hash": adler32(b'{"t":"obj","v":{}}').to_bytes(length=4, byteorder="big"),
+    },
+}
+
+# Known defect, eclipse-score/persistency#436.
+FLUSH_ROTATES_SNAPSHOTS = (
+    "Flush creates and deletes snapshots by rotating the snapshot files (eclipse-score/persistency#436)"
+)
+
+
+def file_fingerprints(storage: str) -> dict[str, str]:
+    """Fingerprint of each file in a logged "storage" value ("name=fingerprint,..."), by file name."""
+    fingerprints = {}
+    for entry in storage.split(","):
+        name, fingerprint = entry.split("=")
+        fingerprints[name] = fingerprint
+    return fingerprints
+
+
+def snapshot_fingerprints(storage: str) -> dict[str, str]:
+    """Fingerprint of each snapshot file in a logged "storage" value: every file except the current storage."""
+    # Files of the current storage, written by flush.
+    current_storage = {"kvs_1_0.json", "kvs_1_0.hash"}
+    files = file_fingerprints(storage)
+    return {name: fingerprint for name, fingerprint in files.items() if name not in current_storage}
 
 
 class MaxSnapshotsScenario(CommonScenario):
@@ -110,7 +186,7 @@ class TestSnapshotCountFull(TestSnapshotCountFirstFlush):
 
 @add_test_properties(
     partially_verifies=["comp_req__kvs__snapshot_max_num_cfg"],
-    test_type="inspection",
+    test_type="requirements-based",
     derivation_technique="boundary-values",
 )
 @pytest.mark.parametrize("snapshot_max_count", [0, 1, 3], scope="class")
@@ -142,12 +218,12 @@ class TestSnapshotMaxCount(MaxSnapshotsScenario):
 
 
 @add_test_properties(
-    fully_verifies=["comp_req__kvs__snapshot_restore_api"],
     partially_verifies=[
+        "comp_req__kvs__snapshot_restore_api",
         "comp_req__kvs__snapshot_create_api",
         "comp_req__kvs__snapshot_overwrite",
     ],
-    test_type="control-flow-analysis",
+    test_type="requirements-based",
     derivation_technique="requirements-analysis",
 )
 @pytest.mark.parametrize("snapshot_max_count", [3], scope="class")
@@ -349,6 +425,7 @@ class TestSnapshotRestoreBySlotIndex(MaxSnapshotsScenario):
             request.applymarker(
                 pytest.mark.xfail(
                     strict=True,
+                    raises=AssertionError,
                     reason="Rust accepts index 4 when snapshot_max_count is above 3 (eclipse-score/persistency#416)",
                 )
             )
@@ -427,3 +504,207 @@ class TestSnapshotPathsNonexistent(CommonScenario):
         assert not path_exists(target, Path(paths_log.kvs_path))
         assert paths_log.hash_path == f"{temp_dir}/kvs_1_2.hash"
         assert not path_exists(target, Path(paths_log.hash_path))
+
+
+@add_test_properties(
+    partially_verifies=["comp_req__kvs__explicit_snapshot_operations", "comp_req__kvs__snapshot_restore_api"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
+)
+@pytest.mark.parametrize("prepared", list(PREPARED_INDICES), scope="class")
+class TestExplicitSnapshotOperations(CommonScenario):
+    """
+    Verifies that only a snapshot call creates, restores or deletes a snapshot.
+    Storage with full or empty snapshot slots goes through data calls, a snapshot count and two restores.
+    Partial: there is no API to create or delete a snapshot, so only restore is called explicitly.
+    """
+
+    @pytest.fixture(scope="class")
+    def temp_dir(self, target: Target, version: str, prepared: str) -> Generator[Path, None, None]:
+        yield from temp_dir_common(target, self.__class__.__name__, version, prepared)
+
+    @pytest.fixture(scope="class")
+    def scenario_name(self) -> str:
+        return "cit.persistency.explicit_snapshot_operations"
+
+    @pytest.fixture(scope="class")
+    def test_config(self, target: Target, temp_dir: Path, prepared: str) -> dict[str, Any]:
+        """
+        Write the storage files of "prepared", each with "slot" = its index.
+        """
+        for index in PREPARED_INDICES[prepared]:
+            data = json.dumps({"t": "obj", "v": {"slot": {"t": "i32", "v": index}}}).encode()
+            write_file_and_hash_on_target(target, temp_dir / f"kvs_1_{index}.json", data)
+        return {
+            "kvs_parameters": {
+                "instance_id": 1,
+                "dir": str(temp_dir),
+                "kvs_load": "required",
+                "snapshot_max_count": 3,
+            }
+        }
+
+    def test_snapshot_files_change_only_at_flush(
+        self, version: str, prepared: str, results: ScenarioResult, logs_info_level: LogContainer
+    ):
+        """
+        Checks that no call except flush adds, changes or removes a snapshot file.
+
+        Steps:
+        1. Write "kvs_1_0.json" and its hash file with "slot" = 0, with "full" also snapshots 1 to 3.
+        2. Log the fingerprint of every file in the folder.
+        3. Open the KVS with load mode Required and snapshot_max_count 3.
+        4. Set, remove, reset, discard (C++ only), set, restore 4, count, restore 1, set, flush, drop.
+        5. After each call, log the fingerprint of every file in the folder.
+
+        Expected result:
+        - The program ends without an error and logs the calls in this order.
+        - Before open, the snapshot files are the ones written in step 1.
+        - After each call except flush, the snapshot files are the same as before the call.
+        """
+        assert results.return_code == ResultCode.SUCCESS, results.stderr
+        logs = logs_info_level.get_logs("step")
+        assert [log.step for log in logs] == [step.name for step in SNAPSHOT_OPERATION_STEPS[version]]
+        snapshot_indices = PREPARED_INDICES[prepared][1:]
+        written = {f"kvs_1_{i}.json" for i in snapshot_indices} | {f"kvs_1_{i}.hash" for i in snapshot_indices}
+        assert snapshot_fingerprints(logs[0].storage).keys() == written
+        # Calls after which the snapshot files differ from those before the call.
+        changed_by = []
+        for before, after in pairwise(logs):
+            if snapshot_fingerprints(after.storage) != snapshot_fingerprints(before.storage):
+                changed_by.append(after.step)
+        assert [step for step in changed_by if step != "flush"] == []
+
+    def test_flush_changes_no_snapshot_file(
+        self, request: pytest.FixtureRequest, results: ScenarioResult, logs_info_level: LogContainer
+    ):
+        """
+        Checks that flush writes the current storage but adds, changes or removes no snapshot file.
+
+        Steps:
+        1. Run steps 1 to 5 of "test_snapshot_files_change_only_at_flush".
+
+        Expected result:
+        - Flush writes "kvs_1_0.json".
+        - The snapshot files after flush are the same as before.
+
+        Known defect (eclipse-score/persistency#436): flush rotates the snapshot files.
+        Both implementations are strict xfail.
+        """
+        assert results.return_code == ResultCode.SUCCESS, results.stderr
+        logs = logs_info_level.get_logs("step")
+        flush = [log.step for log in logs].index("flush")
+        before, after = logs[flush - 1], logs[flush]
+        current_before = file_fingerprints(before.storage)["kvs_1_0.json"]
+        current_after = file_fingerprints(after.storage)["kvs_1_0.json"]
+        assert current_before != current_after, "precondition: flush wrote the storage"
+        snapshots_before = snapshot_fingerprints(before.storage)
+        snapshots_after = snapshot_fingerprints(after.storage)
+        request.applymarker(pytest.mark.xfail(strict=True, raises=AssertionError, reason=FLUSH_ROTATES_SNAPSHOTS))
+        assert snapshots_after == snapshots_before, "flush changed the snapshot files"
+
+    def test_other_calls_load_no_snapshot(self, version: str, results: ScenarioResult, logs_info_level: LogContainer):
+        """
+        Checks that no call except restore of a used slot loads a snapshot into memory.
+
+        Steps:
+        1. Run steps 1 to 5 of "test_snapshot_files_change_only_at_flush".
+        2. After each call, log its result and the value of "slot" in memory.
+
+        Expected result:
+        - Open and discard load "slot" = 0 from the current storage.
+        - Remove and reset leave no "slot".
+        - Only restore of snapshot 4 returns an error.
+        """
+        assert results.return_code == ResultCode.SUCCESS, results.stderr
+        logs = [log for log in logs_info_level.get_logs("step") if log.step != "restore"]
+        steps = [step for step in SNAPSHOT_OPERATION_STEPS[version] if step.name != "restore"]
+        assert [(log.step, log.result, log.slot) for log in logs] == [(s.name, s.result, s.slot) for s in steps]
+
+    def test_restore_loads_the_selected_snapshot(
+        self, prepared: str, results: ScenarioResult, logs_info_level: LogContainer
+    ):
+        """
+        Checks that restore of snapshot 1 loads it, or returns an error when slot 1 is free.
+
+        Steps:
+        1. Run steps 1 to 5 of "test_snapshot_files_change_only_at_flush".
+        2. After restore of snapshot 1, log its result and the value of "slot" in memory.
+
+        Expected result:
+        - "full": restore succeeds and "slot" = 1.
+        - "current_only": restore returns an error and "slot" stays 11.
+        """
+        restore_outcome = {"full": ("ok", "1"), "current_only": ("error", "11")}
+        assert results.return_code == ResultCode.SUCCESS, results.stderr
+        log = logs_info_level.find_log("step", value="restore")
+        assert log is not None, "precondition: restore was called"
+        assert (log.result, log.slot) == restore_outcome[prepared]
+
+
+@add_test_properties(
+    partially_verifies=["comp_req__kvs__explicit_snapshot_operations", "comp_req__kvs__open_need_kvs_behavior"],
+    test_type="fault-injection",
+    derivation_technique="equivalence-classes",
+)
+@pytest.mark.parametrize(
+    ("current", "kvs_load", "return_code"),
+    [
+        ("missing", "optional", ResultCode.SUCCESS),
+        ("missing", "required", ResultCode.PANIC),
+        ("missing", "ignored", ResultCode.SUCCESS),
+        ("damaged", "required", ResultCode.PANIC),
+        ("damaged", "optional", ResultCode.PANIC),
+    ],
+    scope="class",
+)
+class TestOpenLoadsNoSnapshot(CommonScenario):
+    """
+    Verifies that open never loads a snapshot in place of missing or damaged current storage.
+    Snapshots 1 to 3 are valid, and the current storage is missing or fails the integrity check.
+    The open opens an empty KVS or reports an error, as the load mode requires.
+    """
+
+    @pytest.fixture(scope="class")
+    def temp_dir(self, target: Target, version: str, current: str, kvs_load: str) -> Generator[Path, None, None]:
+        yield from temp_dir_common(target, self.__class__.__name__, version, current, kvs_load)
+
+    @pytest.fixture(scope="class")
+    def scenario_name(self) -> str:
+        return "cit.persistency.stored_values"
+
+    @pytest.fixture(scope="class")
+    def test_config(self, target: Target, temp_dir: Path, current: str, kvs_load: str) -> dict[str, Any]:
+        """
+        Write snapshots 1 to 3, each with "slot" = its index, and the current storage files of "current".
+        """
+        for index in [1, 2, 3]:
+            data = json.dumps({"t": "obj", "v": {"slot": {"t": "i32", "v": index}}}).encode()
+            write_file_and_hash_on_target(target, temp_dir / f"kvs_1_{index}.json", data)
+        for name, content in CURRENT_STORAGE_FILES[current].items():
+            write_file_on_target(target, temp_dir / name, content)
+        return {
+            "kvs_parameters": {
+                "instance_id": 1,
+                "dir": str(temp_dir),
+                "kvs_load": kvs_load,
+                "snapshot_max_count": 3,
+            }
+        }
+
+    def test_open_loads_no_snapshot(self, results: ScenarioResult, logs_info_level: LogContainer, return_code: int):
+        """
+        Checks that the open follows the load mode and loads no key from a snapshot.
+
+        Steps:
+        1. Write snapshots 1 to 3, each with "slot" = its index.
+        2. "damaged": write "kvs_1_0.json" with "slot" = 0 and a hash file that does not match it.
+        3. Open the KVS with the load mode of the case and log every key with its value.
+
+        Expected result:
+        - Required, and Optional with "damaged": the open reports an error.
+        - Optional and Ignored with "missing": the program ends without an error.
+        - No key is logged.
+        """
+        assert results.return_code == return_code, results.stderr
+        assert {log.key: log.value for log in logs_info_level.get_logs("key")} == {}
