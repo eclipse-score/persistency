@@ -324,6 +324,27 @@ impl Scenario for FailedFlush {
     }
 }
 
+/// Open the KVS, log every stored key with its I32 value, set "written" to 2 and flush.
+///
+/// Panic if the open, the set or the flush fails.
+/// The message names the failed step and the error.
+struct SetAndFlush;
+
+impl Scenario for SetAndFlush {
+    fn name(&self) -> &str {
+        "set_and_flush"
+    }
+
+    fn run(&self, input: &str) -> Result<(), String> {
+        let params = KvsParameters::from_json(input).expect("Failed to parse parameters");
+        let kvs = kvs_instance(params).expect("Failed to create KVS instance");
+        log_stored_values(&kvs);
+        kvs.set_value("written", 2).expect("Failed to set written");
+        kvs.flush().expect("Failed to flush");
+        Ok(())
+    }
+}
+
 pub fn persistency_group() -> Box<dyn ScenarioGroup> {
     Box::new(ScenarioGroupImpl::new(
         "persistency",
@@ -336,6 +357,7 @@ pub fn persistency_group() -> Box<dyn ScenarioGroup> {
             Box::new(FlushValueTypes),
             Box::new(RecoverFromSnapshot),
             Box::new(FailedFlush),
+            Box::new(SetAndFlush),
         ],
         vec![],
     ))

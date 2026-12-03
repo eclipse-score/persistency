@@ -18,6 +18,7 @@ rust_binary(
     crate_features = ["score_log_bridge"],
     visibility = [
         "//score/kvs/rust_kvs/tests:__pkg__",
+        "//score/kvs/tests:__pkg__",
         # Visibility to deprecation alias.
         "//score/kvs/tests/test_scenarios/rust:__pkg__",
     ],

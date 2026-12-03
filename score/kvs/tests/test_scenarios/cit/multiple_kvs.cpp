@@ -17,7 +17,17 @@
 #include "helpers/kvs_parameters.h"
 #include "score/kvs/kvs_builder.h"
 #include <tracing.hpp>
+#include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <thread>
+#include <utility>
 
 using namespace score::kvs;
 using namespace score::json;
@@ -26,12 +36,43 @@ namespace
 {
 const std::string kTargetName{"cpp_test_scenarios::multiple_kvs"};
 
+// Time between checks for the release file.
+constexpr std::chrono::milliseconds kHoldPoll{10};
+
 void InfoLog(const std::string& instance, const std::string& keyname, double value)
 {
     TRACING_INFO(kTargetName,
                  std::pair{std::string{"instance"}, instance},
                  std::pair{std::string{"key"}, keyname},
                  std::pair{std::string{"value"}, value});
+}
+
+/// @brief Creates the input file "create_field", then waits until the input file "wait_field" exists.
+///
+/// Checks for the file every "poll" and waits at most "timeout_ms" milliseconds, then throws.
+void CreateAndWait(const Object& obj,
+                   const std::string& create_field,
+                   const std::string& wait_field,
+                   std::chrono::milliseconds poll)
+{
+    const std::string create_file{obj.at(create_field).As<std::string>().value().get()};
+    const std::string wait_file{obj.at(wait_field).As<std::string>().value().get()};
+    const std::chrono::milliseconds timeout{obj.at("timeout_ms").As<std::int32_t>().value()};
+
+    if (!std::ofstream{create_file})
+    {
+        throw std::runtime_error{"Failed to create file: " + create_file};
+    }
+
+    const auto deadline{std::chrono::steady_clock::now() + timeout};
+    while (!std::filesystem::exists(wait_file))
+    {
+        if (std::chrono::steady_clock::now() > deadline)
+        {
+            throw std::runtime_error{"File did not appear in time: " + wait_file};
+        }
+        std::this_thread::sleep_for(poll);
+    }
 }
 }  // namespace
 
@@ -314,6 +355,104 @@ class SameInstanceIdDifferentValue final : public Scenario
     }
 };
 
+/// @brief Opens the KVS and keeps it open until the input file "release_file" exists.
+///
+/// Creates the input file "ready_file" when the KVS is open.
+/// Waits for the release file at most "timeout_ms" milliseconds.
+/// Throws if the open fails or the release file does not appear in time.
+/// With the input "closed_file", closes the KVS after the open and creates the closed file instead of the ready file.
+/// Logs nothing.
+class HoldInstance final : public Scenario
+{
+  public:
+    ~HoldInstance() final = default;
+
+    std::string name() const final
+    {
+        return "hold_instance";
+    }
+
+    void run(const std::string& input) const final
+    {
+        const JsonParser parser;
+        auto any_result{parser.FromBuffer(input)};
+        if (!any_result)
+        {
+            throw std::runtime_error{"Failed to parse input JSON"};
+        }
+        const auto& obj{any_result.value().As<Object>().value().get()};
+        const auto params{KvsParameters::FromValue(obj)};
+        auto kvs{KvsInstance(params)};
+        if (obj.find("closed_file") != obj.end())
+        {
+            // Close the KVS: drop the only handle and remove it from the registry, but keep the process running.
+            kvs = nullptr;
+            if (!Unregister(params.instance_id))
+            {
+                throw std::runtime_error{"Failed to unregister instance"};
+            }
+            CreateAndWait(obj, "closed_file", "release_file", kHoldPoll);
+            return;
+        }
+        // Keep the KVS open until the scenario ends.
+        CreateAndWait(obj, "ready_file", "release_file", kHoldPoll);
+    }
+};
+
+/// @brief Opens the KVS and logs the result with "instance_id".
+///
+/// Logs "opened" = true if the open succeeds.
+/// Logs "opened" = false and the error as "open_error" if the open fails.
+/// With the input "start_file", creates the input file "waiting_file" and waits for the start file before the open.
+/// With the input "release_file", keeps a successful open like "hold_instance".
+class OpenInstance final : public Scenario
+{
+  public:
+    ~OpenInstance() final = default;
+
+    std::string name() const final
+    {
+        return "open_instance";
+    }
+
+    void run(const std::string& input) const final
+    {
+        const JsonParser parser;
+        auto any_result{parser.FromBuffer(input)};
+        if (!any_result)
+        {
+            throw std::runtime_error{"Failed to parse input JSON"};
+        }
+        const auto& obj{any_result.value().As<Object>().value().get()};
+        const auto params{KvsParameters::FromValue(obj)};
+        const std::pair<std::string, std::size_t> instance_id{"instance_id", params.instance_id.id};
+        if (obj.find("start_file") != obj.end())
+        {
+            // Short checks, so processes at the same start file open close together.
+            CreateAndWait(obj, "waiting_file", "start_file", std::chrono::milliseconds{1});
+        }
+        std::shared_ptr<Kvs> kvs;
+        try
+        {
+            kvs = KvsInstance(params);
+        }
+        catch (const std::runtime_error& error)
+        {
+            TRACING_INFO(kTargetName,
+                         instance_id,
+                         std::pair{std::string{"opened"}, false},
+                         std::pair{std::string{"open_error"}, std::string{error.what()}});
+            return;
+        }
+        TRACING_INFO(kTargetName, instance_id, std::pair{std::string{"opened"}, true});
+
+        if (obj.find("release_file") != obj.end())
+        {
+            CreateAndWait(obj, "ready_file", "release_file", kHoldPoll);
+        }
+    }
+};
+
 ScenarioGroup::Ptr MultipleKvsGroup()
 {
     return ScenarioGroup::Ptr{new ScenarioGroupImpl{"multiple_kvs",
@@ -321,6 +460,8 @@ ScenarioGroup::Ptr MultipleKvsGroup()
                                                         std::make_shared<MultipleInstanceIds>(),
                                                         std::make_shared<SameInstanceIdSameValue>(),
                                                         std::make_shared<SameInstanceIdDifferentValue>(),
+                                                        std::make_shared<HoldInstance>(),
+                                                        std::make_shared<OpenInstance>(),
                                                     },
                                                     {}}};
 }

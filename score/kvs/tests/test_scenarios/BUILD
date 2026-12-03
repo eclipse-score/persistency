@@ -24,6 +24,7 @@ cc_binary(
     ],
     includes = ["."],
     visibility = [
+        "//score/kvs/rust_kvs/tests:__pkg__",
         "//score/kvs/tests:__pkg__",
         # Visibility to deprecation alias.
         "//score/kvs/tests/test_scenarios/cpp:__pkg__",
