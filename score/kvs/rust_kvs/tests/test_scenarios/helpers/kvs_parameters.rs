@@ -29,6 +29,7 @@ pub struct KvsParameters {
     pub kvs_load: Option<KvsLoad>,
     pub dir: Option<PathBuf>,
     pub snapshot_max_count: Option<usize>,
+    pub max_storage_bytes: Option<usize>,
 }
 
 impl KvsParameters {

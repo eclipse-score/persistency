@@ -523,6 +523,33 @@ class SetAndFlush final : public Scenario
     }
 };
 
+/// @brief Flushes a one-character string, then a string of "large_value_bytes" characters.
+///
+/// Logs "small_flush_ok" and "large_flush_ok", true if that flush succeeded.
+class FlushStorageLimit final : public Scenario
+{
+  public:
+    ~FlushStorageLimit() final = default;
+
+    std::string name() const final
+    {
+        return "flush_storage_limit";
+    }
+
+    void run(const std::string& input) const final
+    {
+        const auto object{ParseInput(input)};
+        const auto large_value_bytes{object.at("large_value_bytes").As<std::size_t>().value()};
+        auto kvs{KvsInstance(KvsParameters::FromValue(object))};
+
+        Check("set small", kvs->SetValue("small", KvsValue{"s"}));
+        TRACING_INFO(kTargetName, std::pair{std::string{"small_flush_ok"}, kvs->Flush().has_value()});
+
+        Check("set large", kvs->SetValue("large", KvsValue{std::string(large_value_bytes, 'l')}));
+        TRACING_INFO(kTargetName, std::pair{std::string{"large_flush_ok"}, kvs->Flush().has_value()});
+    }
+};
+
 ScenarioGroup::Ptr PersistencyGroup()
 {
     return ScenarioGroup::Ptr{new ScenarioGroupImpl{"persistency",
@@ -534,6 +561,7 @@ ScenarioGroup::Ptr PersistencyGroup()
                                                      std::make_shared<FlushValueTypes>(),
                                                      std::make_shared<RecoverFromSnapshot>(),
                                                      std::make_shared<FailedFlush>(),
-                                                     std::make_shared<SetAndFlush>()},
+                                                     std::make_shared<SetAndFlush>(),
+                                                     std::make_shared<FlushStorageLimit>()},
                                                     {}}};
 }
