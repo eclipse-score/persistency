@@ -15,6 +15,7 @@
 Test helpers.
 """
 
+import tempfile
 from collections.abc import Generator
 from pathlib import Path
 
@@ -27,6 +28,26 @@ def target_tmp_dir(request) -> Path:
     Target temp directory, as provided by the param.
     """
     return Path(request.config.getoption("--target-tmp-dir"))
+
+
+def write_file(target, path: Path, content: bytes) -> None:
+    """
+    Write a file on the target.
+    """
+    with tempfile.TemporaryDirectory() as local_dir:
+        local_path = Path(local_dir) / path.name
+        local_path.write_bytes(content)
+        target.upload(str(local_path), str(path))
+
+
+def read_file(target, path: Path) -> bytes:
+    """
+    Read a file from the target, byte for byte.
+    """
+    with tempfile.TemporaryDirectory() as local_dir:
+        local_path = Path(local_dir) / path.name
+        target.download(str(path), str(local_path))
+        return local_path.read_bytes()
 
 
 def text(output) -> str:

@@ -14,8 +14,8 @@
 
 .. _persistency_module_documentation:
 
-Persistency Documentation
-=========================
+Persistency
+===========
 
 This documentation describes the Persistency module of S-CORE. The module implements the
 Persistency feature with the Key-Value-Storage (KVS), which stores, retrieves and manages
@@ -108,7 +108,7 @@ The example ``basic.rs`` is executed with ``cargo run -p rust_kvs --example basi
 The integration of the module into a Bazel project is described in ``examples/README.md``.
 
 
-.. _quick-start-building-testing:
+.. _persistency-quick-start-building-testing:
 
 Quick Start - Building and Testing
 ----------------------------------

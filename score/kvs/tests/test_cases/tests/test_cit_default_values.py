@@ -13,7 +13,6 @@
 from collections.abc import Generator
 from pathlib import Path
 from typing import Any
-from zlib import adler32
 
 import pytest
 from common import (
@@ -23,7 +22,7 @@ from common import (
     create_defaults_json,
     file_exists,
     temp_dir_common,
-    write_file_on_target,
+    write_file_and_hash_on_target,
 )
 from score.itf.plugins.core import Target
 from test_properties import add_test_properties
@@ -250,21 +249,14 @@ class TestMalformedDefaultsFile(DefaultValuesScenario):
         # Path to expected defaults file.
         # E.g., `/tmp/xyz/kvs_0_default.json`.
         defaults_file_path = temp_dir / f"kvs_{self.instance_id()}_default.json"
-        # Path to expected defaults hash file.
-        # E.g., `/tmp/xyz/kvs_0_default.hash`.
-        defaults_hash_file_path = temp_dir / f"kvs_{self.instance_id()}_default.hash"
 
         # Create malformed JSON string by removing last characters.
         key = "test_number"
         value = 111.1
         json_str = create_defaults_json({key: ("f64", value)})[:-2]
 
-        # Generate hash.
-        defaults_hash = adler32(json_str.encode()).to_bytes(length=4, byteorder="big")
-
-        # Save content and hash.
-        write_file_on_target(target, defaults_file_path, json_str.encode())
-        write_file_on_target(target, defaults_hash_file_path, defaults_hash)
+        # Save content and matching hash.
+        write_file_and_hash_on_target(target, defaults_file_path, json_str.encode())
 
         return defaults_file_path
 

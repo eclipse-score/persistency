@@ -83,6 +83,15 @@ def write_file_on_target(target: Target, path: Path, content: bytes) -> None:
         target.upload(str(local_path), str(path))
 
 
+def write_file_and_hash_on_target(target: Target, path: Path, content: bytes) -> None:
+    """
+    Write a KVS file and its matching hash file "<name>.hash" in the same folder.
+    The hash is the Adler-32 checksum of the content, 4 bytes big-endian.
+    """
+    write_file_on_target(target, path, content)
+    write_file_on_target(target, path.with_suffix(".hash"), adler32(content).to_bytes(length=4, byteorder="big"))
+
+
 def read_file_on_target(target: Target, path: Path) -> bytes:
     """
     Content of a file on the target, byte for byte: it is downloaded, not printed through the shell.
@@ -118,20 +127,7 @@ def create_defaults_file(target: Target, dir_path: Path, instance_id: int, value
     # Path to expected defaults file.
     # E.g., `/tmp/xyz/kvs_0_default.json`.
     defaults_file_path = dir_path / f"kvs_{instance_id}_default.json"
-    # Path to expected defaults hash file.
-    # E.g., `/tmp/xyz/kvs_0_default.hash`.
-    defaults_hash_file_path = dir_path / f"kvs_{instance_id}_default.hash"
-
-    # Create JSON string containing default values.
-    json_str = create_defaults_json(values)
-
-    # Generate hash.
-    defaults_hash = adler32(json_str.encode()).to_bytes(length=4, byteorder="big")
-
-    # Save content and hash.
-    write_file_on_target(target, defaults_file_path, json_str.encode())
-    write_file_on_target(target, defaults_hash_file_path, defaults_hash)
-
+    write_file_and_hash_on_target(target, defaults_file_path, create_defaults_json(values).encode())
     return defaults_file_path
 
 
@@ -171,6 +167,28 @@ def run_scenario_on_target(target: Target, command: list[str], execution_timeout
 def scenario_command(target_path: Path, scenario_name: str, test_config: dict[str, Any]) -> list[str]:
     """Command that runs a test scenario with the given configuration."""
     return [str(target_path), "--name", scenario_name, "--input", json.dumps(test_config)]
+
+
+def scenario_executable(target: Target, version: str, request: pytest.FixtureRequest) -> Path:
+    """
+    Path to test scenario executable on the target.
+
+    Parameters
+    ----------
+    target : Target
+        Target with test scenario executable installed.
+    version : str
+        Test scenario implementation, "cpp" or "rust".
+    request : FixtureRequest
+        Test request built-in fixture.
+    """
+    option = f"--{version}-target-path"
+    target_path = request.config.getoption(option)
+    if target_path is None:
+        raise pytest.UsageError(f'"{option}" must be set')
+    if not _test_path(target, "-x", target_path):
+        raise pytest.UsageError(f'"{option}": no executable at {target_path} on the target')
+    return target_path
 
 
 def run_named_scenario(
@@ -248,25 +266,8 @@ class CommonScenario(Scenario):
 
     @pytest.fixture(scope="class")
     def target_path(self, target: Target, version: str, request: pytest.FixtureRequest) -> Path:
-        """
-        Path to test scenario executable on the target.
-
-        Parameters
-        ----------
-        target : Target
-            Target with test scenario executable installed.
-        version : str
-            Test scenario implementation, "cpp" or "rust".
-        request : FixtureRequest
-            Test request built-in fixture.
-        """
-        option = f"--{version}-target-path"
-        target_path = request.config.getoption(option)
-        if target_path is None:
-            raise pytest.UsageError(f'"{option}" must be set')
-        if not _test_path(target, "-x", target_path):
-            raise pytest.UsageError(f'"{option}": no executable at {target_path} on the target')
-        return target_path
+        """Path to the test scenario executable of implementation "version", see 'scenario_executable'."""
+        return scenario_executable(target, version, request)
 
     @pytest.fixture(scope="class")
     def command(self, target_path: Path, scenario_name: str, test_config: dict[str, Any]) -> list[str]:

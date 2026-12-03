@@ -118,6 +118,7 @@ test_suite(
     name = "cit_tests",
     tests = [
         "//score/kvs/rust_kvs/tests:cit_tests",
+        "//score/kvs/rust_kvs_tool/tests:tests",
         "//score/kvs/tests:cit_tests",
     ],
     visibility = ["//visibility:public"],
