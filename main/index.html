@@ -747,8 +747,7 @@ Its tests need <code class="docutils literal notranslate"><span class="pre">qemu
 The QNX configs need GitHub package download access and a QNX license; see <a class="reference external" href="https://github.com/eclipse-score/persistency/blob/main/README.md#qnx-sdk-access">QNX SDK access</a> for setup.
 Run the QNX unit tests with <code class="docutils literal notranslate"><span class="pre">run-under-qnx-x86_64</span></code> or <code class="docutils literal notranslate"><span class="pre">run-under-qnx-aarch64</span></code>.
 These configs run the tests in a QEMU VM and need <code class="docutils literal notranslate"><span class="pre">qemu-system-x86_64</span></code> or <code class="docutils literal notranslate"><span class="pre">qemu-system-aarch64</span></code>.
-The x86_64 VM uses KVM when it is available.
-The old names <code class="docutils literal notranslate"><span class="pre">per-x86_64-linux</span></code>, <code class="docutils literal notranslate"><span class="pre">per-x86_64-qnx</span></code> and <code class="docutils literal notranslate"><span class="pre">per-arm64-qnx</span></code> still work as deprecated aliases.</p>
+The x86_64 VM uses KVM when it is available.</p>
 <p>To run all tests:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>bazel<span class="w"> </span><span class="nb">test</span><span class="w"> </span>//...
 </pre></div>
