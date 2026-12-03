@@ -89,6 +89,9 @@ enum class ErrorCode : score::result::ErrorCode
     /// Invalid Instance ID.
     kInvalidInstanceId = 23,
 
+    /// Invalid configuration (configuration-by-file document malformed or out of range).
+    kInvalidConfiguration = 24,
+
     // Deprecated enumerators.
     // Each one is an alias of its k-prefixed replacement and is removed in a future release.
     UnmappedError [[deprecated("Use kUnmappedError instead. This name is removed in a future release.")]] =
