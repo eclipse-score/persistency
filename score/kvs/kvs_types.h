@@ -27,10 +27,6 @@ namespace score::kvs
 /// @note comp_req__kvs__key_length
 constexpr std::size_t kMaxKeyLengthBytes{32U};
 
-/// @deprecated Use `kMaxKeyLengthBytes` instead.
-[[deprecated("Use kMaxKeyLengthBytes instead. This name is removed in a future release.")]]
-constexpr std::size_t KVS_MAX_KEY_LENGTH_BYTES{kMaxKeyLengthBytes};
-
 /// @brief Upper bound of the configurable maximum number of snapshots.
 ///
 /// The configurable maximum number of snapshots is limited to the range 0..kMaxSnapshotsUpperBound.
@@ -38,19 +34,11 @@ constexpr std::size_t KVS_MAX_KEY_LENGTH_BYTES{kMaxKeyLengthBytes};
 /// @note comp_req__kvs__snapshot_max_num_cfg
 constexpr std::size_t kMaxSnapshotsUpperBound{3U};
 
-/// @deprecated Use `kMaxSnapshotsUpperBound` instead.
-[[deprecated("Use kMaxSnapshotsUpperBound instead. This name is removed in a future release.")]]
-constexpr std::size_t KVS_MAX_SNAPSHOTS_UPPER_BOUND{kMaxSnapshotsUpperBound};
-
 /// @brief Default maximum number of snapshots.
 ///
 /// It can be overridden per instance at init-time via KvsBuilder::SnapshotMaxCount().
 /// @note comp_req__kvs__snapshot_max_num_cfg
 constexpr std::size_t kDefaultMaxSnapshots{3U};
-
-/// @deprecated Use `kDefaultMaxSnapshots` instead.
-[[deprecated("Use kDefaultMaxSnapshots instead. This name is removed in a future release.")]]
-constexpr std::size_t KVS_DEFAULT_MAX_SNAPSHOTS{kDefaultMaxSnapshots};
 
 /// @brief Maximum number of KVS instances in one process.
 ///
@@ -97,11 +85,6 @@ enum class OpenJsonNeedFile : std::uint8_t
     kRequired = 0,
     /// If the file doesn't exist, start with empty data.
     kOptional = 1,
-
-    // Deprecated enumerators.
-    // Each one is an alias of its k-prefixed replacement and is removed in a future release.
-    Required [[deprecated("Use kRequired instead. This name is removed in a future release.")]] = kRequired,
-    Optional [[deprecated("Use kOptional instead. This name is removed in a future release.")]] = kOptional,
 };
 
 /// @brief Whether default values must be available when opening a KVS.
@@ -113,17 +96,7 @@ enum class KvsDefaults : std::uint8_t
     kOptional = 1,
     /// Defaults are not loaded.
     kIgnored = 2,
-
-    // Deprecated enumerators.
-    // Each one is an alias of its k-prefixed replacement and is removed in a future release.
-    Required [[deprecated("Use kRequired instead. This name is removed in a future release.")]] = kRequired,
-    Optional [[deprecated("Use kOptional instead. This name is removed in a future release.")]] = kOptional,
-    Ignored [[deprecated("Use kIgnored instead. This name is removed in a future release.")]] = kIgnored,
 };
-
-/// @deprecated Use `KvsDefaults` instead.
-using OpenNeedDefaults [[deprecated("Use KvsDefaults instead. This name is removed in a future release.")]] =
-    KvsDefaults;
 
 /// @brief Whether KVS data must already exist when opening a KVS.
 enum class KvsLoad : std::uint8_t
@@ -134,16 +107,7 @@ enum class KvsLoad : std::uint8_t
     kOptional = 1,
     /// KVS data is not loaded.
     kIgnored = 2,
-
-    // Deprecated enumerators.
-    // Each one is an alias of its k-prefixed replacement and is removed in a future release.
-    Required [[deprecated("Use kRequired instead. This name is removed in a future release.")]] = kRequired,
-    Optional [[deprecated("Use kOptional instead. This name is removed in a future release.")]] = kOptional,
-    Ignored [[deprecated("Use kIgnored instead. This name is removed in a future release.")]] = kIgnored,
 };
-
-/// @deprecated Use `KvsLoad` instead.
-using OpenNeedKvs [[deprecated("Use KvsLoad instead. This name is removed in a future release.")]] = KvsLoad;
 
 /// @brief Open parameters.
 struct KvsOpenParameters final

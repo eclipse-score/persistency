@@ -77,7 +77,6 @@ bazel build --config=score-linux-x86_64 -- //...
 > Run the QNX unit tests with `run-under-qnx-x86_64` or `run-under-qnx-aarch64`.
 > These configs run the tests in a QEMU VM and need `qemu-system-x86_64` or `qemu-system-aarch64`.
 > The x86_64 VM uses KVM when it is available.
-> The old names `per-x86_64-linux`, `per-x86_64-qnx` and `per-arm64-qnx` still work as deprecated aliases.
 
 ### QNX SDK access
 

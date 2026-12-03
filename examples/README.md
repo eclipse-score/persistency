@@ -142,7 +142,7 @@ int main()
 }
 ```
 
-Further usage patterns are shown in the C++ test scenarios in [score/kvs/tests/test_scenarios/cpp](../score/kvs/tests/test_scenarios/cpp).
+Further usage patterns are shown in the C++ test scenarios in [score/kvs/tests/test_scenarios](../score/kvs/tests/test_scenarios).
 
 ## 3. Using the Rust Implementation
 
@@ -159,7 +159,7 @@ An example is executed with `cargo run -p rust_kvs --example <file name without 
 `cargo run -p rust_kvs --example basic`.
 
 Further usage patterns are shown in the Rust test scenarios in
-[score/kvs/tests/test_scenarios/rust](../score/kvs/tests/test_scenarios/rust).
+[score/kvs/rust_kvs/tests/test_scenarios](../score/kvs/rust_kvs/tests/test_scenarios).
 
 ## 4. Default Value File
 
