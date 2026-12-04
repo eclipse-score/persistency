@@ -101,5 +101,9 @@
     "version": "pr-818",
     "url": "https://eclipse-score.github.io/persistency/pr-818/",
     "name": "pr-818 (d2ba505)"
+  },
+  {
+    "version": "v1.0.0",
+    "url": "https://eclipse-score.github.io/persistency/v1.0.0/"
   }
 ]
