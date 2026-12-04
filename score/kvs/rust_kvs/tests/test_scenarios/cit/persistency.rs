@@ -401,7 +401,8 @@ impl Scenario for SetAndFlush {
 
 /// Flush a one-character string, then a string of "large_value_bytes" characters.
 ///
-/// Log "small_flush_ok" and "large_flush_ok", true if that flush succeeded.
+/// Log "small_flush_ok", true if the first flush succeeded.
+/// Log "large_flush", "ok" if the second flush succeeded, else the name of its error code.
 struct FlushStorageLimit;
 
 impl Scenario for FlushStorageLimit {
@@ -421,7 +422,11 @@ impl Scenario for FlushStorageLimit {
 
         kvs.set_value("large", "l".repeat(large_value_bytes))
             .expect("Failed to set large");
-        info!(large_flush_ok = kvs.flush().is_ok());
+        let large_flush = match kvs.flush() {
+            Ok(()) => "ok".to_string(),
+            Err(e) => format!("{e:?}"),
+        };
+        info!(large_flush);
 
         Ok(())
     }

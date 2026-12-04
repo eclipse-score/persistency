@@ -525,7 +525,8 @@ class SetAndFlush final : public Scenario
 
 /// @brief Flushes a one-character string, then a string of "large_value_bytes" characters.
 ///
-/// Logs "small_flush_ok" and "large_flush_ok", true if that flush succeeded.
+/// Logs "small_flush_ok", true if the first flush succeeded.
+/// Logs "large_flush", "ok" if the second flush succeeded, else the message of its error code.
 class FlushStorageLimit final : public Scenario
 {
   public:
@@ -546,7 +547,11 @@ class FlushStorageLimit final : public Scenario
         TRACING_INFO(kTargetName, std::pair{std::string{"small_flush_ok"}, kvs->Flush().has_value()});
 
         Check("set large", kvs->SetValue("large", KvsValue{std::string(large_value_bytes, 'l')}));
-        TRACING_INFO(kTargetName, std::pair{std::string{"large_flush_ok"}, kvs->Flush().has_value()});
+        const auto large_flush{kvs->Flush()};
+        TRACING_INFO(
+            kTargetName,
+            std::pair{std::string{"large_flush"},
+                      large_flush.has_value() ? std::string{"ok"} : std::string{large_flush.error().Message()}});
     }
 };
 

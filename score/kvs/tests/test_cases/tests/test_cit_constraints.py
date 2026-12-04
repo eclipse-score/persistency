@@ -53,6 +53,7 @@ class MaxCountCase:
     env_path: str | None = None
     file_entry: dict[str, int] | None = None
     rust_defect: str | None = None
+    rust_unverified: str | None = None
 
 
 MAX_COUNT_CASES = {
@@ -106,6 +107,7 @@ MAX_COUNT_CASES = {
         file_path=CONFIG_FILE,
         env_path=CONFIG_FILE,
         file_entry={"instance_id": 2, "snapshot_count_limit": FILE_MAX_COUNT},
+        rust_unverified=RUST_NO_CONFIG_FILE,
     ),
     "limit_unset": MaxCountCase(
         builder={"snapshot_max_count": BUILDER_MAX_COUNT},
@@ -113,35 +115,49 @@ MAX_COUNT_CASES = {
         file_path=CONFIG_FILE,
         env_path=CONFIG_FILE,
         file_entry={"instance_id": INSTANCE_ID},
+        rust_unverified=RUST_NO_CONFIG_FILE,
     ),
 }
+
+
+# Logged error of a flush over the limit: C++ logs the message of kOutOfStorageSpace, Rust the ErrorCode name.
+OUT_OF_STORAGE_SPACE = {"cpp": "Out of storage space", "rust": "OutOfStorageSpace"}
+FLUSH_OK = {"cpp": "ok", "rust": "ok"}
 
 
 @dataclass(frozen=True)
 class StorageLimitCase:
     builder: dict[str, int]
-    file_limit: int | None
-    large_flush_ok: bool
+    large_flush: dict[str, str]
+    file_limit: int | None = None
     rust_defect: str | None = None
+    rust_unverified: str | None = None
 
 
 STORAGE_LIMIT_CASES = {
     "builder": StorageLimitCase(
-        {"max_storage_bytes": LOW_STORAGE_LIMIT},
-        None,
-        large_flush_ok=False,
+        builder={"max_storage_bytes": LOW_STORAGE_LIMIT},
+        large_flush=OUT_OF_STORAGE_SPACE,
         rust_defect="Rust KVS has no storage size limit (#810)",
     ),
-    "file": StorageLimitCase({}, LOW_STORAGE_LIMIT, large_flush_ok=False, rust_defect=RUST_NO_STORAGE_LIMIT),
-    "file_below_builder": StorageLimitCase(
-        {"max_storage_bytes": HIGH_STORAGE_LIMIT},
-        LOW_STORAGE_LIMIT,
-        large_flush_ok=False,
+    "file": StorageLimitCase(
+        builder={},
+        large_flush=OUT_OF_STORAGE_SPACE,
+        file_limit=LOW_STORAGE_LIMIT,
         rust_defect=RUST_NO_STORAGE_LIMIT,
     ),
-    "no_limit": StorageLimitCase({}, None, large_flush_ok=True),
+    "file_below_builder": StorageLimitCase(
+        builder={"max_storage_bytes": HIGH_STORAGE_LIMIT},
+        large_flush=OUT_OF_STORAGE_SPACE,
+        file_limit=LOW_STORAGE_LIMIT,
+        rust_defect=RUST_NO_STORAGE_LIMIT,
+    ),
+    "no_limit": StorageLimitCase(builder={}, large_flush=FLUSH_OK),
     "file_above_builder": StorageLimitCase(
-        {"max_storage_bytes": LOW_STORAGE_LIMIT}, HIGH_STORAGE_LIMIT, large_flush_ok=True
+        builder={"max_storage_bytes": LOW_STORAGE_LIMIT},
+        large_flush=FLUSH_OK,
+        file_limit=HIGH_STORAGE_LIMIT,
+        rust_unverified=RUST_NO_STORAGE_LIMIT,
     ),
 }
 
@@ -177,10 +193,10 @@ class ConfigScenario(CommonScenario):
         scenario = shlex.join(scenario_command(target_path, scenario_name, test_config))
         folder = shlex.quote(str(temp_dir))
         environment = (
-            "unset KVS_CONFIG_PATH" if config_path is None else f"export KVS_CONFIG_PATH={shlex.quote(config_path)}"
+            "env -u KVS_CONFIG_PATH" if config_path is None else f"env KVS_CONFIG_PATH={shlex.quote(config_path)}"
         )
         # The QNX image has "sh" only as "/bin/sh", not in the PATH.
-        return ["/bin/sh", "-c", f"cd {folder} && {environment} && exec {scenario}"]
+        return ["/bin/sh", "-c", f"cd {folder} && exec {environment} {scenario}"]
 
 
 @add_test_properties(
@@ -239,12 +255,15 @@ class TestSnapshotMaxCountConstraint(ConfigScenario):
         - The maximum is the file value if the file sets one for the instance.
         - Otherwise it is the builder value, or the default of 3.
 
-        Known defect, strict xfail: Rust has no configuration-file support (#809).
+        Known defect: Rust has no configuration-file support (#809), so the file cases are strict xfails.
+        The cases that expect the builder value pass in Rust only by ignoring the file, so they xfail too.
         """
         assert results.return_code == ResultCode.SUCCESS, results.stderr
         data = MAX_COUNT_CASES[case]
         if version == "rust" and data.rust_defect:
             request.applymarker(pytest.mark.xfail(strict=True, raises=AssertionError, reason=data.rust_defect))
+        if version == "rust" and data.rust_unverified:
+            pytest.xfail(data.rust_unverified)
         assert [log.max_count for log in logs_info_level.get_logs("max_count")] == [data.expected_max_count]
 
 
@@ -295,14 +314,14 @@ class TestStorageLimitConstraint(ConfigScenario):
         Steps:
         1. Set the builder limit and write the file limit of the case, if any.
         2. Open the KVS in an empty folder, set a one-character string and flush.
-        3. Set a string of 2048 characters and flush.
+        3. Set a string of 2048 characters, flush, and log "ok" or the error of the flush.
 
         Expected result:
         - The scenario ends without an error, and the first flush succeeds.
-        - The second flush fails if the effective limit is 1024 bytes, and succeeds otherwise.
+        - The second flush fails with kOutOfStorageSpace if the effective limit is 1024 bytes, and succeeds otherwise.
 
-        Known defect, strict xfail: Rust has no storage size limit (#810).
-        The file cases also lack configuration-file support (#809).
+        Known defect: Rust has no storage size limit (#810) and no configuration-file support (#809).
+        Cases with a limit of 1024 are strict xfails; "file_above_builder" passes only by ignoring both, so it xfails.
         """
         assert results.return_code == ResultCode.SUCCESS, results.stderr
         small_flushes = [log.small_flush_ok for log in logs_info_level.get_logs("small_flush_ok")]
@@ -310,4 +329,6 @@ class TestStorageLimitConstraint(ConfigScenario):
         data = STORAGE_LIMIT_CASES[case]
         if version == "rust" and data.rust_defect:
             request.applymarker(pytest.mark.xfail(strict=True, raises=AssertionError, reason=data.rust_defect))
-        assert [log.large_flush_ok for log in logs_info_level.get_logs("large_flush_ok")] == [data.large_flush_ok]
+        if version == "rust" and data.rust_unverified:
+            pytest.xfail(data.rust_unverified)
+        assert [log.large_flush for log in logs_info_level.get_logs("large_flush")] == [data.large_flush[version]]
