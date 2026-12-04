@@ -91,5 +91,10 @@
     "version": "pr-815",
     "url": "https://eclipse-score.github.io/persistency/pr-815/",
     "name": "pr-815 (3c5114d)"
+  },
+  {
+    "version": "pr-816",
+    "url": "https://eclipse-score.github.io/persistency/pr-816/",
+    "name": "pr-816 (4841b4f)"
   }
 ]
