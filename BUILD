@@ -98,13 +98,6 @@ exports_files(
     ],
 )
 
-alias(
-    name = "kvs_cpp",
-    actual = "//score/kvs",
-    deprecation = "//:kvs_cpp is deprecated. Update your dependency to the //score/kvs label.",
-    visibility = ["//visibility:public"],
-)
-
 test_suite(
     name = "unit_tests",
     tests = [
@@ -118,7 +111,7 @@ test_suite(
     name = "cit_tests",
     tests = [
         "//score/kvs/rust_kvs/tests:cit_tests",
-        "//score/kvs/rust_kvs_tool/tests:tests",
+        "//score/kvs/rust_kvs_tool/tests",
         "//score/kvs/tests:cit_tests",
     ],
     visibility = ["//visibility:public"],

@@ -457,7 +457,7 @@ Component Requirements
    :version: 1
    :satisfied_by: comp__persistency_kvs[version==1]
 
-   The component shall behave according to the ``Need Kvs`` configuration parameter (represented by the ``OpenNeedKvs`` flag) when opening a KVS instance whose storage is missing or fails the integrity check:
+   The component shall behave according to the ``Need Kvs`` configuration parameter (represented by the ``KvsLoad`` flag) when opening a KVS instance whose storage is missing or fails the integrity check:
 
    - ``Required``: the component shall report an error;
    - ``Optional``: the component shall report an error when the storage file exists but fails the integrity check, and shall open the KVS instance with an empty storage when no storage file exists;
