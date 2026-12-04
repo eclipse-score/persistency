@@ -185,6 +185,79 @@ class ExplicitFlush final : public Scenario
     }
 };
 
+/// @brief Runs KVS calls on storage that may already have snapshots.
+///
+/// The calls are open, set, remove, reset, discard, set, restore 4, count, restore 1, set, flush and drop.
+/// Before open and after each call, logs the fingerprints of the files in the working directory.
+/// Also logs "result" ("ok" or "error") and the I32 value of key "slot", or "absent", or "none" without a KVS.
+/// A failed call does not stop the scenario.
+class ExplicitSnapshotOperations final : public Scenario
+{
+  public:
+    ~ExplicitSnapshotOperations() final = default;
+
+    std::string name() const final
+    {
+        return "explicit_snapshot_operations";
+    }
+
+    void run(const std::string& input) const final
+    {
+        const auto params{KvsParameters::FromJson(input)};
+        const auto dir{params.dir.value()};
+
+        // Logs the result of the step, the files and the value of "slot".
+        const auto step{[&dir](const std::string& name, const score::Result<void>& result, const Kvs* kvs) {
+            std::string slot{"none"};
+            if (kvs != nullptr)
+            {
+                const auto exists{kvs->KeyExists("slot")};
+                if (!exists)
+                {
+                    throw std::runtime_error{"Failed to check key slot: " + std::string{exists.error().Message()}};
+                }
+                slot = "absent";
+                if (exists.value())
+                {
+                    const auto value{kvs->GetValue("slot")};
+                    if (!value)
+                    {
+                        throw std::runtime_error{"Failed to read slot: " + std::string{value.error().Message()}};
+                    }
+                    slot = std::to_string(std::get<std::int32_t>(value.value().GetValue()));
+                }
+            }
+            TRACING_INFO(kTargetName,
+                         std::pair{std::string{"step"}, name},
+                         std::pair{std::string{"result"}, std::string{result ? "ok" : "error"}},
+                         std::pair{std::string{"storage"}, StorageFingerprints(dir)},
+                         std::pair{std::string{"slot"}, slot});
+        }};
+
+        step("before_open", {}, nullptr);
+        {
+            auto kvs{KvsInstance(params)};
+            step("open", {}, kvs.get());
+            step("set", kvs->SetValue("slot", KvsValue{std::int32_t{10}}), kvs.get());
+            step("remove", kvs->RemoveKey("slot"), kvs.get());
+            step("reset", kvs->Reset(), kvs.get());
+            step("discard", kvs->DiscardPendingChanges(), kvs.get());
+            step("set", kvs->SetValue("slot", KvsValue{std::int32_t{11}}), kvs.get());
+            step("restore_invalid", kvs->SnapshotRestore(SnapshotId{4}), kvs.get());
+            const auto count{kvs->SnapshotCount()};
+            step("snapshot_count",
+                 count ? score::Result<void>{} : score::MakeUnexpected<void>(count.error()),
+                 kvs.get());
+            step("restore", kvs->SnapshotRestore(SnapshotId{1}), kvs.get());
+            step("set", kvs->SetValue("slot", KvsValue{std::int32_t{12}}), kvs.get());
+            step("flush", kvs->Flush(), kvs.get());
+        }
+
+        // The KVS object is destroyed: a file written now was written by the destructor.
+        step("drop", {}, nullptr);
+    }
+};
+
 /// @brief Opens the KVS and logs every written key with its I32 value.
 class StoredValues final : public Scenario
 {
@@ -454,6 +527,7 @@ ScenarioGroup::Ptr PersistencyGroup()
 {
     return ScenarioGroup::Ptr{new ScenarioGroupImpl{"persistency",
                                                     {std::make_shared<ExplicitFlush>(),
+                                                     std::make_shared<ExplicitSnapshotOperations>(),
                                                      std::make_shared<StoredValues>(),
                                                      std::make_shared<ValuesAfterRestore>(),
                                                      std::make_shared<ValuesAfterDiscard>(),
