@@ -3502,7 +3502,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-optional-0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": "695",
+    "line": "697",
     "result": "passed",
     "repo_name": "score_persistency",
     "hash": "",
@@ -3516,7 +3516,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-required-101-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": "695",
+    "line": "697",
     "result": "passed",
     "repo_name": "score_persistency",
     "hash": "",
@@ -3530,7 +3530,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-ignored-0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": "695",
+    "line": "697",
     "result": "passed",
     "repo_name": "score_persistency",
     "hash": "",
@@ -3544,7 +3544,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-required-101-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": "695",
+    "line": "697",
     "result": "passed",
     "repo_name": "score_persistency",
     "hash": "",
@@ -3558,7 +3558,21 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-optional-101-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": "695",
+    "line": "697",
+    "result": "passed",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": "",
+    "TestType": "fault-injection",
+    "DerivationTechnique": "equivalence-classes",
+    "result_text": "",
+    "PartiallyVerifies": "comp_req__kvs__explicit_snapshot_operations, comp_req__kvs__open_need_kvs_behavior",
+    "FullyVerifies": null
+  },
+  {
+    "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-ignored-0-rust]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
+    "line": "697",
     "result": "passed",
     "repo_name": "score_persistency",
     "hash": "",
@@ -6792,7 +6806,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-optional-0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": "695",
+    "line": "697",
     "result": "passed",
     "repo_name": "score_persistency",
     "hash": "",
@@ -6806,7 +6820,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-required-101-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": "695",
+    "line": "697",
     "result": "passed",
     "repo_name": "score_persistency",
     "hash": "",
@@ -6820,7 +6834,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-ignored-0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": "695",
+    "line": "697",
     "result": "passed",
     "repo_name": "score_persistency",
     "hash": "",
@@ -6834,7 +6848,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-required-101-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": "695",
+    "line": "697",
     "result": "passed",
     "repo_name": "score_persistency",
     "hash": "",
@@ -6848,7 +6862,21 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-optional-101-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": "695",
+    "line": "697",
+    "result": "passed",
+    "repo_name": "score_persistency",
+    "hash": "",
+    "url": "",
+    "TestType": "fault-injection",
+    "DerivationTechnique": "equivalence-classes",
+    "result_text": "",
+    "PartiallyVerifies": "comp_req__kvs__explicit_snapshot_operations, comp_req__kvs__open_need_kvs_behavior",
+    "FullyVerifies": null
+  },
+  {
+    "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-ignored-0-cpp]",
+    "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
+    "line": "697",
     "result": "passed",
     "repo_name": "score_persistency",
     "hash": "",
