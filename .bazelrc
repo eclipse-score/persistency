@@ -101,6 +101,10 @@ test:run-under-qnx-aarch64 --test_lang_filters=cc,rust
 # Import linter configurations: --config=lint (clang-tidy, clippy, ruff)
 import %workspace%/score.bazelrc/score_lint.bazelrc
 
+# Optional C++ dependency analysis: --config=dwyu
+build:dwyu --aspects=//tools/dwyu:dwyu.bzl%dwyu
+build:dwyu --output_groups=+dwyu
+
 # LLVM source-based coverage (C++ + Rust): --config=llvm_cov
 import %workspace%/tools/coverage/coverage.bazelrc
 
