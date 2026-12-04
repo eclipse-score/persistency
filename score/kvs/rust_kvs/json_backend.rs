@@ -440,7 +440,7 @@ impl JsonBackend {
             #[cfg(not(miri))]
             file.set_permissions(fs::Permissions::from_mode(KVS_FILE_MODE))
                 .map_err(|_| {
-                    error!("Failed to set temporary file permissions: {}", tmp_path_str);
+                    error!("Failed to set permissions of a temporary file: {}.", tmp_path_str);
                     ErrorCode::PhysicalStorageFailure
                 })?;
 
