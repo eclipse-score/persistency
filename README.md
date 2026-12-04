@@ -208,3 +208,11 @@ Run clang-tidy, Clippy and Ruff, as CI does in `.github/workflows/lint.yml`:
 ```bash
 bazel build --config=lint //...
 ```
+
+## Development support
+
+[Depend on what you use (DWYU)](https://github.com/martis42/depend_on_what_you_use) checks C++ targets for missing direct and unused dependencies. It is optional and is not run in CI:
+
+```bash
+bazel build --config=score-linux-x86_64 --config=dwyu --keep_going //score/kvs/...
+```
