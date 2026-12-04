@@ -1,8 +1,7 @@
 [
   {
     "version": "main",
-    "url": "https://eclipse-score.github.io/persistency/main/",
-    "name": "main (89015e3)"
+    "url": "https://eclipse-score.github.io/persistency/main/"
   },
   {
     "version": "pr-434",
@@ -37,19 +36,29 @@
     "url": "https://eclipse-score.github.io/persistency/pr-778/"
   },
   {
-    "version": "pr-797",
-    "url": "https://eclipse-score.github.io/persistency/pr-797/",
-    "name": "pr-797 (942a578)"
+    "version": "pr-806",
+    "url": "https://eclipse-score.github.io/persistency/pr-806/",
+    "name": "pr-806 (e366cb2)"
   },
   {
-    "version": "pr-802",
-    "url": "https://eclipse-score.github.io/persistency/pr-802/",
-    "name": "pr-802 (b13ba6e)"
+    "version": "pr-807",
+    "url": "https://eclipse-score.github.io/persistency/pr-807/",
+    "name": "pr-807 (6d56f56)"
   },
   {
-    "version": "pr-804",
-    "url": "https://eclipse-score.github.io/persistency/pr-804/",
-    "name": "pr-804 (d360aea)"
+    "version": "pr-808",
+    "url": "https://eclipse-score.github.io/persistency/pr-808/",
+    "name": "pr-808 (d67173e)"
+  },
+  {
+    "version": "pr-811",
+    "url": "https://eclipse-score.github.io/persistency/pr-811/",
+    "name": "pr-811 (72dbfa5)"
+  },
+  {
+    "version": "pr-813",
+    "url": "https://eclipse-score.github.io/persistency/pr-813/",
+    "name": "pr-813 (e1b910b)"
   },
   {
     "version": "v0.3.0",
@@ -74,40 +83,5 @@
   {
     "version": "v0.6.0",
     "url": "https://eclipse-score.github.io/persistency/v0.6.0/"
-  },
-  {
-    "version": "pr-805",
-    "url": "https://eclipse-score.github.io/persistency/pr-805/",
-    "name": "pr-805 (64d51b0)"
-  },
-  {
-    "version": "pr-806",
-    "url": "https://eclipse-score.github.io/persistency/pr-806/",
-    "name": "pr-806 (e366cb2)"
-  },
-  {
-    "version": "pr-807",
-    "url": "https://eclipse-score.github.io/persistency/pr-807/",
-    "name": "pr-807 (6d56f56)"
-  },
-  {
-    "version": "pr-808",
-    "url": "https://eclipse-score.github.io/persistency/pr-808/",
-    "name": "pr-808 (d67173e)"
-  },
-  {
-    "version": "pr-811",
-    "url": "https://eclipse-score.github.io/persistency/pr-811/",
-    "name": "pr-811 (72dbfa5)"
-  },
-  {
-    "version": "pr-812",
-    "url": "https://eclipse-score.github.io/persistency/pr-812/",
-    "name": "pr-812 (cbe7d1f)"
-  },
-  {
-    "version": "pr-813",
-    "url": "https://eclipse-score.github.io/persistency/pr-813/",
-    "name": "pr-813 (e1b910b)"
   }
 ]
