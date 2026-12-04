@@ -1,7 +1,8 @@
 [
   {
     "version": "main",
-    "url": "https://eclipse-score.github.io/persistency/main/"
+    "url": "https://eclipse-score.github.io/persistency/main/",
+    "name": "main (0ea6d32)"
   },
   {
     "version": "pr-434",
