@@ -28,14 +28,14 @@ Persistency Release Note
 
 
 | **Module Name:** Persistency
-| **Release Tag:** v0.6.0
-| **Origin Release Tag:** v0.5.0
-| **Release Date:** 2026-11-27
+| **Release Tag:** v1.0.0
+| **Origin Release Tag:** v0.6.0
+| **Release Date:** 2026-12-04
 
 Overview
 ^^^^^^^^
 
-Compared with v0.5.0, this release adds additional numeric types, hardens C++ registry usage and updates QNX build prerequisites. Numeric compatibility changes require a minor release.
+Compared with v0.6.0, this major release adds deployment-time configuration by file and removes deprecated C++, Rust and Bazel compatibility APIs. The persisted KVS data format is unchanged.
 
 Disclaimer
 ----------
@@ -45,40 +45,41 @@ This release note does not "release for production", as it does not come with a 
 Changes to the Module
 ^^^^^^^^^^^^^^^^^^^^^
 
-For the complete changelog and comparison, see the `v0.6.0 release page <https://github.com/eclipse-score/persistency/releases/tag/v0.6.0>`_.
+For the complete changelog and comparison, see the `v1.0.0 release page <https://github.com/eclipse-score/persistency/releases/tag/v1.0.0>`_.
 
 New Features
 ------------
 
-- **Numeric types:** C++ and Rust ``KvsValue`` support native ``i8``, ``i16``, ``u8``, ``u16`` and ``f32`` values and JSON tags.
+- **Deployment configuration:** See the C++ API documentation for ``KvsBuilder`` in `kvs_builder.h <https://github.com/eclipse-score/persistency/blob/v1.0.0/score/kvs/kvs_builder.h>`_.
 
 Improvements
 ------------
 
-- **Numeric handling:** stricter JSON numeric validation and round-trip support for finite ``f32`` values.
-- **C++ diagnostics:** ``Build()``, its deprecated ``build()`` alias and ``Unregister()`` are now ``[[nodiscard]]``.
+- **API stability:** added a non-blocking C++ API surface check for Linux x86-64.
+- **Rust logging:** removed the forced dependency on QM-only logging from the Rust JSON backend.
+- **Verification:** expanded C++ and Rust integration coverage for configuration constraints, permissions, storage files, snapshots and storage-tool operations.
 
-Bug Fixes
----------
+Breaking Changes
+----------------
 
-- **C++ registry bypass:** made the ``Kvs`` constructor private; stores must be opened through ``KvsBuilder``.
-- **Safety documentation:** restored KVS assumptions of use in the safety manual and corrected safety-plan tailoring.
+- **C++ API:** removed deprecated snake_case forwarders, unprefixed enum values, legacy constants and open-option types, the ``score::mw::per::kvs`` namespace alias, and deprecated ``.hpp`` forwarding headers.
+- **Rust API:** removed ``KVS_MAX_KEY_LENGTH_BYTES`` and its prelude re-export.
+- **Bazel interface:** removed deprecated ``kvs_cpp`` aliases, test-scenario alias packages, the ``//score/kvs/tests/test_cases:cit`` target and the ``per-*`` build configurations.
 
 Other changes by Label
 ----------------------
 
-- **Verification:** expanded integrity, key-value, recovery, flush-failure and numeric tests; aligned sanitizer configurations and fixed shadowing warnings.
-- **Build:** updated dependencies, including ``score_bazel_cpp_toolchains`` v1.1.0 and QNX SDP 8.0.5.
-- **Documentation:** marked module maturity experimental and corrected requirement statistics.
+- **Verification:** added CIT coverage for constraint configuration, including the changes in `eclipse-score/persistency#811 <https://github.com/eclipse-score/persistency/pull/811>`_.
+- **Build and CI:** aligned CI with shared Bazel workflows, enabled repository-scoped strict C++ warnings and refreshed build dependencies.
 
 Compatibility
 ^^^^^^^^^^^^^
 
-- **C++:** added variant alternatives change ABI, variant indices and most ``KvsValue::Type`` numeric values. Narrow arguments now select native types instead of wider types.
-- **Rust:** exhaustive ``KvsValue`` matches need the new variants. Typed reads of ``i8``/``i16``, ``u8``/``u16`` and ``f32`` require native tags; previously stored ``i32``/``u32``/``f64`` values need explicit conversion or fail with ``DeserializationFailed``.
-- **Storage:** existing tags remain readable, subject to stricter validation; JSON envelopes and hashes are unchanged. Older releases cannot read the new tags.
-- **QNX:** default SDP 8.0.5 packages additionally require authenticated GitHub downloads; a valid QNX license remains required.
-- **Dependencies:** see ``MODULE.bazel`` at v0.6.0 and the SBOM (``//:sbom_*``).
+- **C++ and Rust:** source code using the removed deprecated APIs, constants, enum values or forwarding headers must be migrated to the supported public API.
+- **Bazel:** update consumers of the removed aliases and ``per-*`` configurations to the current targets and ``score-*`` configuration names. The integration test suite is available as ``//:cit_tests``.
+- **Configuration:** a discovered configuration-file entry overrides the corresponding builder option. An invalid or unreadable configured file causes ``Build()`` to fail.
+- **Storage:** the persisted data format is unchanged from v0.6.0; this release does not require a data migration.
+- **Dependencies:** see ``MODULE.bazel`` at v1.0.0 and the SBOM (``//:sbom_*``).
 
 Performed Verification
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -97,16 +98,17 @@ Known Issues
 Known Vulnerabilities
 ---------------------
 
-- No open Dependabot alerts as of 2026-11-27; this is not a security assessment.
+- No open Dependabot alerts as of 2026-12-04; this is not a security assessment.
 
 Upgrade Instructions
 ^^^^^^^^^^^^^^^^^^^^
 
-1. Back up stores, defaults and snapshots. Keep wider tags while rollback to older readers is required.
-2. Rebuild C++ consumers; adapt visitors, Rust matches and index assumptions. Explicitly widen C++ narrow inputs to retain previous tags.
-3. Migrate Rust narrow-type reads by reading the original wider type, range-checking/converting and rewriting; include defaults and snapshots. Migration is not automatic.
-4. Construct C++ stores through ``KvsBuilder`` and check registry results. Flush before unregistering (:need:`aou_req__kvs__flush_before_unregister`); otherwise pending changes are lost.
-5. Configure QNX package authentication: `QNX SDK access <https://github.com/eclipse-score/persistency/blob/main/README.md#qnx-sdk-access>`_.
+1. Back up stores, defaults and snapshots before upgrading.
+2. Migrate source references to removed deprecated C++/Rust APIs, enum values, constants and forwarding headers.
+3. Replace removed Bazel aliases and ``per-*`` configurations with current targets and ``score-*`` configuration names.
+4. Review ``KVS_CONFIG_PATH`` and the ``etc/kvs_config.json`` fallback relative to the application's working directory. Check each file entry's instance ID and the effective options, since file values override builder options.
+5. No persisted-data migration is required. Continue to flush before unregistering (:need:`aou_req__kvs__flush_before_unregister`); otherwise pending changes are lost.
+6. Configure QNX package authentication when building for QNX: `QNX SDK access <https://github.com/eclipse-score/persistency/blob/main/README.md#qnx-sdk-access>`_.
 
 For any questions or support, please contact the *Project lead* or raise an issue/discussion.
 
