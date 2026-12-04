@@ -655,6 +655,7 @@ class TestExplicitSnapshotOperations(CommonScenario):
         ("missing", "ignored", ResultCode.SUCCESS),
         ("damaged", "required", ResultCode.PANIC),
         ("damaged", "optional", ResultCode.PANIC),
+        ("damaged", "ignored", ResultCode.SUCCESS),
     ],
     scope="class",
 )
@@ -662,6 +663,7 @@ class TestOpenLoadsNoSnapshot(CommonScenario):
     """
     Verifies that open never loads a snapshot in place of missing or damaged current storage.
     Snapshots 1 to 3 are valid, and the current storage is missing or fails the integrity check.
+    Each load mode is used with missing and with damaged current storage.
     The open opens an empty KVS or reports an error, as the load mode requires.
     """
 
@@ -702,9 +704,12 @@ class TestOpenLoadsNoSnapshot(CommonScenario):
         3. Open the KVS with the load mode of the case and log every key with its value.
 
         Expected result:
-        - Required, and Optional with "damaged": the open reports an error.
-        - Optional and Ignored with "missing": the program ends without an error.
+        - Required, and Optional with "damaged": the program stops with "Failed to create KVS instance".
+        - Optional with "missing", and Ignored: the program ends without an error.
         - No key is logged.
         """
         assert results.return_code == return_code, results.stderr
+        open_failed = "Failed to create KVS instance" in results.stderr
+        expect_failure = return_code == ResultCode.PANIC
+        assert open_failed == expect_failure, results.stderr
         assert {log.key: log.value for log in logs_info_level.get_logs("key")} == {}
