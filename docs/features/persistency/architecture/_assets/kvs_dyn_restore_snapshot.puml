@@ -23,6 +23,7 @@ actor -> kvs: Restore snapshot
 alt kvs-available
     alt snapshot-id-valid
         alt snapshot-data-valid
+            note right of kvs: Restore only changes the in-memory data.\nFlush persists it.
             kvs --> actor: Snapshot restored successfully
         else snapshot-file-read-error
             kvs --> actor: KVS-File-Read-Error / KVS-Hash-File-Read-Error
@@ -31,9 +32,12 @@ alt kvs-available
         else snapshot-parse-error
             kvs --> actor: JSON-Parser-Error
         end
+        note right of kvs: On error the in-memory data is unchanged.
     else snapshot-id-invalid
-        note right of kvs: ID is the current KVS (0)\nor exceeds the number of snapshots
+        note right of kvs: ID is 0, exceeds the maximum number of snapshots,\nor the slot is free
         kvs --> actor: Invalid-Snapshot-Id-Error
+    else snapshot-exist-check-error
+        kvs --> actor: Physical-Storage-Failure
     end
 else kvs-busy
     kvs --> actor: Resource-Busy-Error

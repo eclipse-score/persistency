@@ -18,7 +18,7 @@ KVS FMEA (Failure Modes and Effects Analysis)
 
 .. document:: KVS FMEA
    :id: doc__kvs_fmea
-   :status: valid
+   :status: invalid
    :version: 1
    :safety: ASIL_B
    :security: NO
@@ -67,7 +67,7 @@ Failure Mode List
     * - MF_01_07
       - message is unintended sent
       - no
-      - Storage is only written by flush, snapshots only changed on explicit call (:need:`comp_req__kvs__explicit_flush`, :need:`comp_req__kvs__explicit_snapshot_operations`). Implementation: flush rotates the snapshots.
+      - Storage is only written by flush, snapshots only changed on explicit call (:need:`comp_req__kvs__explicit_flush`, :need:`comp_req__kvs__explicit_snapshot_operations`). Implementation: flush writes only the current storage, snapshots are only created and removed by explicit ``SnapshotCreate`` and ``SnapshotDelete`` calls.
     * - CO_01_01
       - minimum constraint boundary is violated
       - yes
@@ -118,8 +118,10 @@ FMEA
 
     The previous state is kept until the flush is complete; an incomplete flush is detected at the next open.
 
-    Implementation: the previous state is only kept by the snapshot rotation, so with a maximum snapshot count of
-    ``0`` :need:`comp_req__kvs__reset_resistant_write` is not met.
+    Implementation: the previous state is kept by writing to a temporary file and renaming it atomically over the
+    storage file. The data and hash file are committed by two separate renames, so a reset between them is detected
+    at the next open by the hash mismatch. Recovery to an older state is only possible from a snapshot the application
+    created explicitly (``KvsBuilder::Snapshot(id)`` or ``SnapshotRestore``).
 
 .. comp_saf_fmea:: Corrupted storage at open, reload or snapshot restore
     :violates: comp_arc_sta__persistency_kvs__sv

@@ -60,7 +60,7 @@ TEST(kvs_kvsbuilder, kvsbuilder_build)
 {
     // This test also checks KVS loading through KvsBuilder.
     KvsBuilder builder{kInstanceId};
-    builder.Snapshot(SnapshotId{23ul});
+    builder.Snapshot(SnapshotId{0ul});
     builder.Defaults(KvsDefaults::kRequired);
     builder.KvsLoad(KvsLoad::kRequired);
     builder.WorkingDir("./kvsbuilder/");
@@ -83,19 +83,26 @@ TEST(kvs_kvsbuilder, kvsbuilder_build)
     EXPECT_TRUE(result_build);
     CleanupEnvironment();
 
-    // Snapshot 23 only loads if the builder passes the snapshot ID on.
-    const std::string snapshot_prefix{"./kvsbuilder/kvs_" + std::to_string(kInstance) + "_23"};
+    // Snapshot slot 1 only loads if the builder passes the snapshot ID on.
+    const std::string snapshot_prefix{"./kvsbuilder/kvs_" + std::to_string(kInstance) + "_1"};
     PrepareEnvironment("./kvsbuilder/", "kvs_", kInstance, kDefaultJson, kKvsJson, kKvsJson);
     Store(
         snapshot_prefix + ".json", snapshot_prefix + ".hash", R"({"t": "obj", "v": {"snap": {"t": "i32", "v": 23}}})");
     builder.Defaults(KvsDefaults::kRequired);
     builder.KvsLoad(KvsLoad::kRequired);
+    builder.Snapshot(SnapshotId{1ul});
     result_build = builder.Build();
     ASSERT_TRUE(result_build);
     auto snapshot_value{result_build.value()->GetValue("snap")};
     ASSERT_TRUE(snapshot_value);
     ASSERT_EQ(snapshot_value.value().GetType(), KvsValue::Type::kI32);
     EXPECT_EQ(std::get<int32_t>(snapshot_value.value().GetValue()), 23);
+
+    // Snapshot 23 is beyond the default maximum, so it is rejected before any file is read.
+    builder.Snapshot(SnapshotId{23ul});
+    result_build = builder.Build();
+    ASSERT_FALSE(result_build);
+    EXPECT_EQ(static_cast<ErrorCode>(*result_build.error()), ErrorCode::kInvalidSnapshotId);
     CleanupEnvironment();
 
     PrepareEnvironment("./kvsbuilder/", "kvs_", kInstance, kDefaultJson, kKvsJson, kKvsJson);
@@ -214,6 +221,98 @@ TEST(kvs_kvsbuilder, kvsbuilder_mismatch_snapshot_id)
     EXPECT_EQ(second.error(), ErrorCode::kInstanceParametersMismatch);
 
     CleanupEnvironment();
+}
+
+TEST(kvs_kvsbuilder, kvsbuilder_snapshot_id_beyond_max_count)
+{
+    PrepareEnvironment();
+
+    // comp_req__kvs__snapshot_slot_index_vali: with validation active, ids beyond the maximum are rejected.
+    auto result_build{KvsBuilder{kInstanceId}
+                          .Snapshot(SnapshotId{4ul})
+                          .Defaults(KvsDefaults::kOptional)
+                          .KvsLoad(KvsLoad::kOptional)
+                          .WorkingDir(std::string(kDataDir))
+                          .Build()};
+    ASSERT_FALSE(result_build);
+    EXPECT_EQ(static_cast<ErrorCode>(*result_build.error()), ErrorCode::kInvalidSnapshotId);
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_kvsbuilder, kvsbuilder_snapshot_id_free_slot_optional_rejected)
+{
+    PrepareEnvironment("./kvsbuilder/", "kvs_", kInstance, kDefaultJson, kKvsJson);
+
+    // Slot 1 is free. The check applies even though KvsLoad is optional.
+    auto result_build{KvsBuilder{kInstanceId}
+                          .Snapshot(SnapshotId{1ul})
+                          .Defaults(KvsDefaults::kOptional)
+                          .KvsLoad(KvsLoad::kOptional)
+                          .WorkingDir("./kvsbuilder/")
+                          .Build()};
+    ASSERT_FALSE(result_build);
+    EXPECT_EQ(static_cast<ErrorCode>(*result_build.error()), ErrorCode::kInvalidSnapshotId);
+
+    CleanupEnvironment("./kvsbuilder/");
+}
+
+TEST(kvs_kvsbuilder, kvsbuilder_snapshot_id_partial_slot_optional_rejected)
+{
+    PrepareEnvironment("./kvsbuilder/", "kvs_", kInstance, kDefaultJson, kKvsJson);
+    // Only the json file of slot 2 exists, so the slot is partial and not occupied.
+    std::ofstream("./kvsbuilder/kvs_" + std::to_string(kInstance) + "_2.json") << "{}";
+
+    auto result_build{KvsBuilder{kInstanceId}
+                          .Snapshot(SnapshotId{2ul})
+                          .Defaults(KvsDefaults::kOptional)
+                          .KvsLoad(KvsLoad::kOptional)
+                          .WorkingDir("./kvsbuilder/")
+                          .Build()};
+    ASSERT_FALSE(result_build);
+    EXPECT_EQ(static_cast<ErrorCode>(*result_build.error()), ErrorCode::kInvalidSnapshotId);
+
+    CleanupEnvironment("./kvsbuilder/");
+}
+
+TEST(kvs_kvsbuilder, kvsbuilder_snapshot_id_ignored_policy_skips_validation)
+{
+    PrepareEnvironment("./kvsbuilder/", "kvs_", kInstance, kDefaultJson, kKvsJson);
+
+    // With both policies kIgnored, the snapshot ID is not validated and no data is loaded.
+    auto result_build{KvsBuilder{kInstanceId}
+                          .Snapshot(SnapshotId{23ul})
+                          .Defaults(KvsDefaults::kIgnored)
+                          .KvsLoad(KvsLoad::kIgnored)
+                          .WorkingDir("./kvsbuilder/")
+                          .Build()};
+    ASSERT_TRUE(result_build);
+    auto keys{result_build.value()->GetAllKeys()};
+    ASSERT_TRUE(keys);
+    EXPECT_TRUE(keys.value().empty());
+
+    CleanupEnvironment("./kvsbuilder/");
+}
+
+TEST(kvs_kvsbuilder, kvsbuilder_corrupted_slot_zero_does_not_affect_snapshot_one)
+{
+    const std::string snapshot_one_data{R"({"t": "obj", "v": {"snap": {"t": "i32", "v": 1}}})"};
+    PrepareEnvironment("./kvsbuilder/", "kvs_", kInstance, kDefaultJson, kKvsJson, snapshot_one_data);
+    // Corrupt the hash of slot 0. Loading snapshot 1 must not read it.
+    std::ofstream("./kvsbuilder/kvs_" + std::to_string(kInstance) + "_0.hash") << "0";
+
+    auto result_build{KvsBuilder{kInstanceId}
+                          .Snapshot(SnapshotId{1ul})
+                          .Defaults(KvsDefaults::kOptional)
+                          .KvsLoad(KvsLoad::kRequired)
+                          .WorkingDir("./kvsbuilder/")
+                          .Build()};
+    ASSERT_TRUE(result_build);
+    auto snap_value{result_build.value()->GetValue("snap")};
+    ASSERT_TRUE(snap_value);
+    EXPECT_EQ(std::get<int32_t>(snap_value.value().GetValue()), 1);
+
+    CleanupEnvironment("./kvsbuilder/");
 }
 
 TEST(kvs_kvsbuilder, kvsbuilder_mismatch_max_storage_bytes)

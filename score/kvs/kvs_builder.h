@@ -43,7 +43,7 @@ class KvsBuilder final
     /// Build() fails with `kInvalidSnapshotId` if the index is above the configured maximum, or if a snapshot slot
     /// (index >= 1) is free, also with KvsLoad::kOptional. With KvsLoad::kIgnored nothing is loaded and the index is
     /// not checked.
-    /// @note comp_req__kvs__snapshot_slot_index_vali, comp_req__kvs__recovery_snapshot_restore
+    /// @note comp_req__kvs__recovery_snapshot_restore
     ///
     /// @param snapshot_id Slot index in the range 0..SnapshotMaxCount().
     /// @return Reference to this builder (for chaining).

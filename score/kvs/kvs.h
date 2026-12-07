@@ -231,7 +231,6 @@ class Kvs final
     /// `kInvalidSnapshotId` if the index is above SnapshotMaxCount().
     /// `kFileNotFound` if the file does not exist.
     /// `kPhysicalStorageFailure` if the existence of the file cannot be determined.
-    /// @note comp_req__kvs__snapshot_slot_index_vali
     score::Result<score::filesystem::Path> KvsFilePath(const SnapshotId& snapshot_id) const noexcept;
 
     /// @brief Retrieves the path of the hash file of a slot.
@@ -244,7 +243,6 @@ class Kvs final
     /// `kInvalidSnapshotId` if the index is above SnapshotMaxCount().
     /// `kFileNotFound` if the file does not exist.
     /// `kPhysicalStorageFailure` if the existence of the file cannot be determined.
-    /// @note comp_req__kvs__snapshot_slot_index_vali
     score::Result<score::filesystem::Path> HashFilePath(const SnapshotId& snapshot_id) const noexcept;
 
     /// @brief Retrieves the size of the persisted key-value store on disk.

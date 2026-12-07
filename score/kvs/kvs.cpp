@@ -53,6 +53,31 @@ score::filesystem::Path BuildFilenamePrefix(const KvsOpenParameters& params) noe
     return base_path / (std::string{kFilenamePrefix} + std::to_string(params.instance_id));
 }
 
+/*
+ * input:    current_size - total size in bytes of all currently persisted KVS files; replaced_size - size in bytes
+ *           of the subset of those files that the pending write overwrites; buffer_size - size in bytes of the new
+ *           JSON data to be written.
+ * behavior: Projects the total persisted size after the write: current_size minus replaced_size (clamped to 0
+ *           instead of wrapping around if replaced_size were ever larger, which does not happen for a single
+ *           process, since the replaced files are always part of current_size) plus buffer_size plus the new
+ *           hash file size. Logs a warning if the clamp is applied.
+ * output:   projected total size in bytes.
+ */
+size_t ProjectStorageSize(const size_t current_size, const size_t replaced_size, const size_t buffer_size) noexcept
+{
+    size_t remaining{0U};
+    if (replaced_size > current_size)
+    {
+        GetLogger().LogWarn() << "replaced_size exceeds current_size, clamping to 0" << replaced_size << current_size;
+    }
+    else
+    {
+        remaining = current_size - replaced_size;
+    }
+
+    return remaining + buffer_size + kHashFileSize;
+}
+
 /// @brief Checks that a character is printable ASCII (0x20 - 0x7E).
 bool IsPrintableAscii(const char c) noexcept
 {
@@ -756,7 +781,6 @@ score::Result<score::filesystem::Path> Kvs::HashFilePath(const SnapshotId& snaps
 score::Result<score::filesystem::Path> Kvs::SlotFilePath(const SnapshotId& snapshot_id,
                                                          const std::string_view suffix) const noexcept
 {
-    // comp_req__kvs__snapshot_slot_index_vali: indices outside the configured slots are rejected.
     if (snapshot_id.id > params_.snapshot_count_limit)
     {
         GetLogger().LogError() << "Invalid snapshot ID" << snapshot_id.id;
@@ -836,7 +860,7 @@ score::Result<size_t> Kvs::CalculatePotentialSize() const noexcept
         return score::MakeUnexpected<size_t>(current_size_result.error());
     }
 
-    return (*current_size_result - *replaced_size_res) + buffer.size() + kHashFileSize;
+    return ProjectStorageSize(*current_size_result, *replaced_size_res, buffer.size());
 }
 
 /*
@@ -1057,7 +1081,7 @@ score::Result<std::string> Kvs::SerializeAndCheck(const size_t replaced_size) co
         }
 
         // 3. Projected total after this write. The replaced files are part of the current size.
-        const size_t total_size{(*current_size_result - replaced_size) + buffer.size() + kHashFileSize};
+        const size_t total_size{ProjectStorageSize(*current_size_result, replaced_size, buffer.size())};
 
         // 4. Check against the limit.
         if (total_size > quota)

@@ -176,8 +176,7 @@ score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
         return score::MakeUnexpected(static_cast<ErrorCode>(*entry_res.error()));
     }
 
-    // comp_req__kvs__snapshot_slot_index_vali: the slot to load must be the current storage (0) or a configured
-    // snapshot slot. Not checked when nothing is loaded.
+
     if ((params.current_load_policy != KvsLoad::kIgnored) && (params.snapshot_id > params.snapshot_count_limit))
     {
         GetLogger().LogError() << "[instance=" << params.instance_id << "]"
