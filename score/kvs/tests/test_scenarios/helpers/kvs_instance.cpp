@@ -42,6 +42,10 @@ std::shared_ptr<Kvs> KvsInstance(const KvsParameters& params)
     {
         builder.SnapshotMaxCount(*params.snapshot_max_count);
     }
+    if (params.max_storage_bytes.has_value())
+    {
+        builder.MaxStorageBytes(params.max_storage_bytes);
+    }
 
     // Build KVS instance.
     auto build_result{builder.Build()};

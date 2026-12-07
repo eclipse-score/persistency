@@ -97,6 +97,60 @@ impl Scenario for ExplicitFlush {
     }
 }
 
+/// Run KVS calls on storage that may already have snapshots.
+///
+/// The calls are those of the C++ scenario without discard (eclipse-score/persistency#713).
+/// Before open and after each call, logs the fingerprints of the files in the working directory.
+/// Also logs "result" ("ok" or "error") and the I32 value of key "slot", or "absent", or "none" without a KVS.
+/// A failed call does not stop the scenario.
+struct ExplicitSnapshotOperations;
+
+impl Scenario for ExplicitSnapshotOperations {
+    fn name(&self) -> &str {
+        "explicit_snapshot_operations"
+    }
+
+    fn run(&self, input: &str) -> Result<(), String> {
+        let params = KvsParameters::from_json(input).expect("Failed to parse parameters");
+        let dir = params.dir.clone().expect("Working directory must be set");
+
+        // Logs the result of the step, the files and the value of "slot".
+        let step = |name: &str, result: Result<(), ErrorCode>, kvs: Option<&Kvs>| {
+            let result = if result.is_ok() { "ok" } else { "error" };
+            let slot = match kvs {
+                None => "none".to_string(),
+                Some(kvs) if !kvs.key_exists("slot").expect("Failed to check key slot") => "absent".to_string(),
+                Some(kvs) => kvs
+                    .get_value_as::<i32>("slot")
+                    .expect("Failed to read slot")
+                    .to_string(),
+            };
+            info!(step = name, result, storage = storage_fingerprints(&dir), slot);
+        };
+
+        step("before_open", Ok(()), None);
+        let kvs = kvs_instance(params).expect("Failed to create KVS instance");
+        step("open", Ok(()), Some(&kvs));
+        step("set", kvs.set_value("slot", 10), Some(&kvs));
+        step("remove", kvs.remove_key("slot"), Some(&kvs));
+        step("reset", kvs.reset(), Some(&kvs));
+        step("set", kvs.set_value("slot", 11), Some(&kvs));
+        step("restore_invalid", kvs.snapshot_restore(SnapshotId(4)), Some(&kvs));
+        // The Rust snapshot count cannot fail.
+        kvs.snapshot_count();
+        step("snapshot_count", Ok(()), Some(&kvs));
+        step("restore", kvs.snapshot_restore(SnapshotId(1)), Some(&kvs));
+        step("set", kvs.set_value("slot", 12), Some(&kvs));
+        step("flush", kvs.flush(), Some(&kvs));
+
+        // The KVS object is dropped: a file written now was written by the drop.
+        drop(kvs);
+        step("drop", Ok(()), None);
+
+        Ok(())
+    }
+}
+
 /// Open the KVS and log every written key with its I32 value.
 struct StoredValues;
 
@@ -345,11 +399,45 @@ impl Scenario for SetAndFlush {
     }
 }
 
+/// Flush a one-character string, then a string of "large_value_bytes" characters.
+///
+/// Log "small_flush_ok", true if the first flush succeeded.
+/// Log "large_flush", "ok" if the second flush succeeded, else the name of its error code.
+struct FlushStorageLimit;
+
+impl Scenario for FlushStorageLimit {
+    fn name(&self) -> &str {
+        "flush_storage_limit"
+    }
+
+    fn run(&self, input: &str) -> Result<(), String> {
+        let v: Value = serde_json::from_str(input).expect("Failed to parse input string");
+        let large_value_bytes: usize = serde_json::from_value(v["large_value_bytes"].clone())
+            .expect("Failed to parse \"large_value_bytes\" field");
+        let params = KvsParameters::from_value(&v).expect("Failed to parse parameters");
+        let kvs = kvs_instance(params).expect("Failed to create KVS instance");
+
+        kvs.set_value("small", "s").expect("Failed to set small");
+        info!(small_flush_ok = kvs.flush().is_ok());
+
+        kvs.set_value("large", "l".repeat(large_value_bytes))
+            .expect("Failed to set large");
+        let large_flush = match kvs.flush() {
+            Ok(()) => "ok".to_string(),
+            Err(e) => format!("{e:?}"),
+        };
+        info!(large_flush);
+
+        Ok(())
+    }
+}
+
 pub fn persistency_group() -> Box<dyn ScenarioGroup> {
     Box::new(ScenarioGroupImpl::new(
         "persistency",
         vec![
             Box::new(ExplicitFlush),
+            Box::new(ExplicitSnapshotOperations),
             Box::new(StoredValues),
             // There is no counterpart of the C++ scenario `values_after_discard`: the Rust KVS has no API to discard
             // pending changes.
@@ -358,6 +446,7 @@ pub fn persistency_group() -> Box<dyn ScenarioGroup> {
             Box::new(RecoverFromSnapshot),
             Box::new(FailedFlush),
             Box::new(SetAndFlush),
+            Box::new(FlushStorageLimit),
         ],
         vec![],
     ))

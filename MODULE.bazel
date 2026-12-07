@@ -18,7 +18,7 @@ bazel_dep(name = "rules_python", version = "1.9.0")
 bazel_dep(name = "rules_rust", version = "0.68.2-score")
 
 # External dependencies for production (alphabetically sorted)
-bazel_dep(name = "score_baselibs", version = "0.2.21")
+bazel_dep(name = "score_baselibs", version = "0.2.22")
 bazel_dep(name = "score_crates", version = "0.0.16")
 bazel_dep(name = "score_docs_as_code", version = "9.2.0")
 bazel_dep(name = "score_logging", version = "0.2.9")
@@ -214,6 +214,16 @@ llvm.toolchain(
     stdlib = {"": "stdc++"},
 )
 use_repo(llvm, "llvm_toolchain", "llvm_toolchain_llvm")
+
+# API parsing uses bundled C++ headers rather than the host's GCC installation.
+# ToDo: Clarify usage with coverage toolchain remove if not needed.
+llvm.toolchain(
+    name = "api_surface_llvm",
+    cxx_standard = {"": "c++17"},
+    llvm_version = "22.1.7",
+    stdlib = {"": "libc++"},
+)
+use_repo(llvm, "api_surface_llvm")
 
 # ITF - base image of the docker backend.
 oci = use_extension("@rules_oci//oci:extensions.bzl", "oci", dev_dependency = True)

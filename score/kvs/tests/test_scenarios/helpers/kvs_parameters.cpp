@@ -90,5 +90,10 @@ KvsParameters KvsParameters::FromValue(const Object& object)
         params.snapshot_max_count = obj_root.at("snapshot_max_count").As<size_t>().value();
     }
 
+    if (obj_root.find("max_storage_bytes") != obj_root.end())
+    {
+        params.max_storage_bytes = obj_root.at("max_storage_bytes").As<size_t>().value();
+    }
+
     return params;
 }
