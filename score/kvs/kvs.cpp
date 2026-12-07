@@ -41,6 +41,18 @@ constexpr size_t kHashFileSize{kHashSize};
 constexpr score::os::Stat::Mode kKvsFileMode{score::os::Stat::Mode::kReadUser | score::os::Stat::Mode::kWriteUser |
                                              score::os::Stat::Mode::kReadGroup};
 
+/*
+ * input:    params - open parameters with working directory and instance id.
+ * behavior: Builds "<working_dir>/kvs_<instance_id>"; an empty working directory means "./".
+ * output:   File prefix of the instance; slot files append "_<slot>.json" / "_<slot>.hash".
+ */
+score::filesystem::Path BuildFilenamePrefix(const KvsOpenParameters& params) noexcept
+{
+    const std::string directory{params.working_dir.empty() ? std::string{"./"} : params.working_dir};
+    const score::filesystem::Path base_path{directory};
+    return base_path / (std::string{kFilenamePrefix} + std::to_string(params.instance_id));
+}
+
 /// @brief Checks that a character is printable ASCII (0x20 - 0x7E).
 bool IsPrintableAscii(const char c) noexcept
 {
@@ -377,23 +389,32 @@ score::Result<void> Kvs::DiscardPendingChanges() noexcept
     return {};
 }
 
+/*
+ * input:    none.
+ * behavior: Serializes the in-memory values and checks the storage limit, excluding the current storage files
+ *           (slot 0) that the flush overwrites. Then writes the KVS file and hash file of slot 0 atomically.
+ *           Snapshot slots are not changed.
+ * output:   void on success; kOutOfStorageSpace if the storage limit would be exceeded,
+ *           kPhysicalStorageFailure or a serialization error otherwise.
+ */
 score::Result<void> Kvs::Flush() noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
-    auto result{SerializeAndCheck()};
+    // The flush overwrites slot 0, so its existing files don't count towards the limit.
+    const auto replaced_size_res{GetQuotaReplacedSize(SnapshotId{0U})};
+    if (!replaced_size_res)
+    {
+        return score::MakeUnexpected<void>(replaced_size_res.error());
+    }
+
+    auto result{SerializeAndCheck(*replaced_size_res)};
     if (!result)
     {
         return score::MakeUnexpected<void>(result.error());
     }
 
-    auto rotate_result{SnapshotRotate()};
-    if (!rotate_result)
-    {
-        return rotate_result;
-    }
-
-    return WriteJsonData(*result);
+    return WriteJsonData(*result, SnapshotId{0U});
 }
 
 score::Result<size_t> Kvs::SnapshotCount() const noexcept
@@ -402,25 +423,28 @@ score::Result<size_t> Kvs::SnapshotCount() const noexcept
     return SnapshotCountInternal();
 }
 
+/*
+ * input:    none; caller holds mutex_.
+ * behavior: Checks every snapshot slot 1..SnapshotMaxCount() and counts the occupied ones (KVS file and hash file
+ *           both exist). Free slots in between do not stop the count. The current storage (slot 0) and slots with
+ *           only one of the two files are not counted. With a maximum of 0 no slot is checked.
+ * output:   number of occupied snapshot slots; kPhysicalStorageFailure if a file existence check fails.
+ */
 score::Result<size_t> Kvs::SnapshotCountInternal() const noexcept
 {
     size_t count{0U};
-    for (size_t index{0U}; index < params_.snapshot_count_limit; ++index)
+    for (size_t index{1U}; index <= params_.snapshot_count_limit; ++index)
     {
-        const score::filesystem::Path filename{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
-                                               std::to_string(index) + std::string{kJsonSuffix}};
-        const auto filename_exists_result{filesystem_->standard->Exists(filename)};
-        if (!filename_exists_result)
+        const auto exists_res{SnapshotExistInternal(SnapshotId{index})};
+        if (!exists_res)
         {
-            GetLogger().LogError() << "Failed to check if file exists" << filename;
-            return score::MakeUnexpected(ErrorCode::kPhysicalStorageFailure);
+            return score::MakeUnexpected<size_t>(exists_res.error());
         }
         // codeql::misra_deviation_next_line(kvs-bool-ref-load)
-        if (!*filename_exists_result)
+        if (*exists_res)
         {
-            break;
+            ++count;
         }
-        count = index + 1;
     }
 
     return count;
@@ -431,20 +455,34 @@ size_t Kvs::SnapshotMaxCount() const noexcept
     return params_.snapshot_count_limit;
 }
 
+/*
+ * input:    snapshot_id - one-based snapshot slot index.
+ * behavior: Validates the index, requires both the KVS file and the hash file of the slot, then loads the slot
+ *           with hash validation and replaces the in-memory values. No file is written; on any error the
+ *           in-memory values are not changed.
+ * output:   void on success; kInvalidSnapshotId for an invalid index or a free slot,
+ *           kPhysicalStorageFailure if an existence check fails, or the read/hash/parse error of the slot.
+ */
 score::Result<void> Kvs::SnapshotRestore(const SnapshotId& snapshot_id) noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
-    const auto snapshot_count_result{SnapshotCountInternal()};
-    if (!snapshot_count_result)
+    const auto valid_res{ValidateSnapshotId(snapshot_id)};
+    if (!valid_res)
     {
-        return score::MakeUnexpected(static_cast<ErrorCode>(*snapshot_count_result.error()));
+        return valid_res;
     }
 
-    // Fail if the snapshot ID is the current KVS or does not exist.
-    if ((snapshot_id.id == 0U) || (*snapshot_count_result < snapshot_id.id))
+    const auto exists_res{SnapshotExistInternal(snapshot_id)};
+    if (!exists_res)
     {
-        GetLogger().LogError() << "Invalid snapshot ID" << snapshot_id.id;
+        return score::MakeUnexpected<void>(exists_res.error());
+    }
+    // comp_req__kvs__snapshot_restore_api: restoring a free slot is an error.
+    // codeql::misra_deviation_next_line(kvs-bool-ref-load)
+    if (!*exists_res)
+    {
+        GetLogger().LogError() << "Snapshot slot is free" << snapshot_id.id;
         return score::MakeUnexpected(ErrorCode::kInvalidSnapshotId);
     }
 
@@ -460,43 +498,281 @@ score::Result<void> Kvs::SnapshotRestore(const SnapshotId& snapshot_id) noexcept
     return {};
 }
 
+/*
+ * input:    snapshot_id - one-based snapshot slot index.
+ * behavior: Rejects an invalid index (comp_req__kvs__snapshot_slot_index_vali),
+ *           then checks that both the KVS file and the hash file of the slot exist.
+ * output:   true if both files exist, false otherwise; kInvalidSnapshotId for an invalid index,
+ *           kPhysicalStorageFailure if a file existence check fails.
+ */
+score::Result<bool> Kvs::SnapshotExist(const SnapshotId& snapshot_id) const noexcept
+{
+    std::lock_guard<std::mutex> lock{mutex_};
+
+    const auto valid_res{ValidateSnapshotId(snapshot_id)};
+    if (!valid_res)
+    {
+        return score::MakeUnexpected<bool>(valid_res.error());
+    }
+
+    return SnapshotExistInternal(snapshot_id);
+}
+
+/*
+ * input:    snapshot_id - snapshot slot index, already validated; caller holds mutex_.
+ * behavior: Checks that both the KVS file and the hash file of the slot exist.
+ * output:   true if both files exist, false otherwise; kPhysicalStorageFailure if an existence check fails.
+ */
+score::Result<bool> Kvs::SnapshotExistInternal(const SnapshotId& snapshot_id) const noexcept
+{
+    const std::string slot_prefix{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
+                                  std::to_string(snapshot_id.id)};
+    const std::array<score::filesystem::Path, 2> paths{
+        score::filesystem::Path{slot_prefix + std::string{kJsonSuffix}},
+        score::filesystem::Path{slot_prefix + std::string{kHashSuffix}}};
+
+    for (const auto& path : paths)
+    {
+        const auto exists_res{FileExists(path)};
+        if (!exists_res)
+        {
+            return exists_res;
+        }
+        // codeql::misra_deviation_next_line(kvs-bool-ref-load)
+        if (!*exists_res)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/*
+ * input:    snapshot_id - one-based snapshot slot index.
+ * behavior: Validates the index, then removes the KVS file and the hash file of the slot (KVS file first) and
+ *           syncs the directory. A slot with only one of the two files is cleaned up as well. The current storage
+ *           (slot 0) and the in-memory values are not changed.
+ * output:   void on success; kInvalidSnapshotId for an invalid index or when neither file exists,
+ *           kPhysicalStorageFailure if an existence check, a removal or the directory sync fails.
+ */
+score::Result<void> Kvs::SnapshotDelete(const SnapshotId& snapshot_id) noexcept
+{
+    std::lock_guard<std::mutex> lock{mutex_};
+
+    const auto valid_res{ValidateSnapshotId(snapshot_id)};
+    if (!valid_res)
+    {
+        return valid_res;
+    }
+
+    const std::string slot_prefix{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
+                                  std::to_string(snapshot_id.id)};
+    // The KVS file is removed first: without it the slot already reads as free.
+    const std::array<score::filesystem::Path, 2> paths{
+        score::filesystem::Path{slot_prefix + std::string{kJsonSuffix}},
+        score::filesystem::Path{slot_prefix + std::string{kHashSuffix}}};
+
+    bool any_exists{false};
+    for (const auto& path : paths)
+    {
+        const auto exists_res{FileExists(path)};
+        if (!exists_res)
+        {
+            return score::MakeUnexpected<void>(exists_res.error());
+        }
+        // codeql::misra_deviation_next_line(kvs-bool-ref-load)
+        if (*exists_res)
+        {
+            any_exists = true;
+        }
+    }
+
+    // comp_req__kvs__snapshot_remove_api: removing a free slot is an error.
+    if (!any_exists)
+    {
+        GetLogger().LogError() << "Snapshot slot is free" << snapshot_id.id;
+        return score::MakeUnexpected(ErrorCode::kInvalidSnapshotId);
+    }
+
+    for (const auto& path : paths)
+    {
+        if (!RemoveIfExists(path))
+        {
+            return score::MakeUnexpected(ErrorCode::kPhysicalStorageFailure);
+        }
+    }
+
+    // Request the OS to commit the removals to physical storage.
+    const score::filesystem::Path dir{paths.front().ParentPath()};
+    if (!filesystem_->utils->SyncDirectory(dir).has_value())
+    {
+        GetLogger().LogError() << "Failed to sync directory" << dir;
+        return score::MakeUnexpected(ErrorCode::kPhysicalStorageFailure);
+    }
+
+    return {};
+}
+
+/*
+ * input:    path - file to check.
+ * behavior: Checks whether the file exists; logs when the check itself fails.
+ * output:   true if the file exists, false otherwise; kPhysicalStorageFailure if the check fails.
+ */
+score::Result<bool> Kvs::FileExists(const score::filesystem::Path& path) const noexcept
+{
+    const auto exists_res{filesystem_->standard->Exists(path)};
+    if (!exists_res)
+    {
+        GetLogger().LogError() << "Failed to check if file exists" << path;
+        return score::MakeUnexpected(ErrorCode::kPhysicalStorageFailure);
+    }
+    return *exists_res;
+}
+
+/*
+ * input:    snapshot_id - one-based snapshot slot index.
+ * behavior: Validates the index, serializes the in-memory values (including unflushed changes) and checks the
+ *           storage limit, excluding the existing files of the slot that are overwritten. Then writes the KVS file
+ *           and hash file of the slot atomically. The current storage (slot 0) is not changed.
+ * output:   void on success; kInvalidSnapshotId for an invalid index, kOutOfStorageSpace if the storage limit would
+ *           be exceeded, kPhysicalStorageFailure or a serialization error otherwise.
+ */
+score::Result<void> Kvs::SnapshotCreate(const SnapshotId& snapshot_id) noexcept
+{
+    std::lock_guard<std::mutex> lock{mutex_};
+
+    const auto valid_res{ValidateSnapshotId(snapshot_id)};
+    if (!valid_res)
+    {
+        return valid_res;
+    }
+
+    // comp_req__kvs__snapshot_overwrite: the existing files of the slot are replaced, so they don't count.
+    const auto replaced_size_res{GetQuotaReplacedSize(snapshot_id)};
+    if (!replaced_size_res)
+    {
+        return score::MakeUnexpected<void>(replaced_size_res.error());
+    }
+
+    // comp_req__kvs__snapshot_source: the snapshot holds the in-memory values.
+    auto buffer_res{SerializeAndCheck(*replaced_size_res)};
+    if (!buffer_res)
+    {
+        return score::MakeUnexpected<void>(buffer_res.error());
+    }
+
+    return WriteJsonData(*buffer_res, snapshot_id);
+}
+
+/*
+ * input:    snapshot_id - snapshot slot index to check.
+ * behavior: Rejects index 0 (the current storage) and indices above the configured maximum. With a configured
+ *           maximum of 0, every index is rejected (comp_req__kvs__snapshot_slot_index_vali). Caller must hold mutex_.
+ * output:   void if the index is valid; kInvalidSnapshotId otherwise.
+ */
+score::Result<void> Kvs::ValidateSnapshotId(const SnapshotId& snapshot_id) const noexcept
+{
+    if ((snapshot_id.id == 0U) || (snapshot_id.id > params_.snapshot_count_limit))
+    {
+        GetLogger().LogError() << "Invalid snapshot ID" << snapshot_id.id;
+        return score::MakeUnexpected(ErrorCode::kInvalidSnapshotId);
+    }
+    return {};
+}
+
+/*
+ * input:    snapshot_id - slot index (0 is the current storage) that the following write overwrites.
+ * behavior: Without a configured storage limit returns 0 without file system calls, as SerializeAndCheck() then
+ *           measures nothing. Otherwise measures the existing files of the slot via GetSlotFilesSize().
+ * output:   size in bytes to exclude from the storage limit check; kPhysicalStorageFailure if a size cannot be read.
+ */
+score::Result<size_t> Kvs::GetQuotaReplacedSize(const SnapshotId& snapshot_id) const noexcept
+{
+    if (!params_.storage_quota)
+    {
+        return 0U;
+    }
+    return GetSlotFilesSize(snapshot_id);
+}
+
+/*
+ * input:    snapshot_id - slot index whose files are measured (0 is the current storage).
+ * behavior: Sums the sizes of the KVS file and hash file of the slot; a missing file counts as 0 bytes.
+ * output:   combined size in bytes; kPhysicalStorageFailure if an existing file's size cannot be determined.
+ */
+score::Result<size_t> Kvs::GetSlotFilesSize(const SnapshotId& snapshot_id) const noexcept
+{
+    const std::string slot_prefix{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
+                                  std::to_string(snapshot_id.id)};
+    const std::array<std::string_view, 2> file_extensions{kJsonSuffix, kHashSuffix};
+
+    size_t total_size{0U};
+    for (const std::string_view extension : file_extensions)
+    {
+        const score::filesystem::Path file_path{slot_prefix + std::string{extension}};
+        const auto size_res{GetFileSize(file_path, *filesystem_->standard)};
+        if (!size_res)
+        {
+            return size_res;
+        }
+        total_size += *size_res;
+    }
+    return total_size;
+}
+
+/*
+ * input:    snapshot_id - slot index, 0 is the current storage and 1..SnapshotMaxCount() are snapshot slots.
+ * behavior: Locks the KVS and returns the path of the slot's KVS file via SlotFilePath().
+ * output:   path of the existing KVS file; kInvalidSnapshotId if the index is above SnapshotMaxCount(),
+ *           kFileNotFound if the file does not exist, kPhysicalStorageFailure if the existence check fails.
+ */
 score::Result<score::filesystem::Path> Kvs::KvsFilePath(const SnapshotId& snapshot_id) const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
-
-    score::filesystem::Path filename{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
-                                     std::to_string(snapshot_id.id) + std::string{kJsonSuffix}};
-
-    const auto filename_exists_result{filesystem_->standard->Exists(filename)};
-    if (!filename_exists_result)
-    {
-        GetLogger().LogError() << "Failed to check if file exists" << filename;
-        return score::MakeUnexpected(ErrorCode::kPhysicalStorageFailure);
-    }
-    // codeql::misra_deviation_next_line(kvs-bool-ref-load)
-    if (!*filename_exists_result)
-    {
-        GetLogger().LogError() << "File not found" << filename;
-        return score::MakeUnexpected(ErrorCode::kFileNotFound);
-    }
-    return filename;
+    return SlotFilePath(snapshot_id, kJsonSuffix);
 }
 
+/*
+ * input:    snapshot_id - slot index, 0 is the current storage and 1..SnapshotMaxCount() are snapshot slots.
+ * behavior: Locks the KVS and returns the path of the slot's hash file via SlotFilePath().
+ * output:   path of the existing hash file; kInvalidSnapshotId if the index is above SnapshotMaxCount(),
+ *           kFileNotFound if the file does not exist, kPhysicalStorageFailure if the existence check fails.
+ */
 score::Result<score::filesystem::Path> Kvs::HashFilePath(const SnapshotId& snapshot_id) const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
+    return SlotFilePath(snapshot_id, kHashSuffix);
+}
+
+/*
+ * input:    snapshot_id - slot index (0 is the current storage); suffix - file suffix (kJsonSuffix or kHashSuffix).
+ *           Caller holds mutex_.
+ * behavior: Rejects indices above SnapshotMaxCount() (index 0 is accepted for the current storage), builds the
+ *           file path of the slot and checks that the file exists.
+ * output:   path of the existing file; kInvalidSnapshotId if the index is above SnapshotMaxCount(),
+ *           kFileNotFound if the file does not exist, kPhysicalStorageFailure if the existence check fails.
+ */
+score::Result<score::filesystem::Path> Kvs::SlotFilePath(const SnapshotId& snapshot_id,
+                                                         const std::string_view suffix) const noexcept
+{
+    // comp_req__kvs__snapshot_slot_index_vali: indices outside the configured slots are rejected.
+    if (snapshot_id.id > params_.snapshot_count_limit)
+    {
+        GetLogger().LogError() << "Invalid snapshot ID" << snapshot_id.id;
+        return score::MakeUnexpected(ErrorCode::kInvalidSnapshotId);
+    }
 
     score::filesystem::Path filename{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
-                                     std::to_string(snapshot_id.id) + std::string{kHashSuffix}};
+                                     std::to_string(snapshot_id.id) + std::string{suffix}};
 
-    const auto filename_exists_result{filesystem_->standard->Exists(filename)};
-    if (!filename_exists_result)
+    const auto exists_res{FileExists(filename)};
+    if (!exists_res)
     {
-        GetLogger().LogError() << "Failed to check if file exists" << filename;
-        return score::MakeUnexpected(ErrorCode::kPhysicalStorageFailure);
+        return score::MakeUnexpected<score::filesystem::Path>(exists_res.error());
     }
     // codeql::misra_deviation_next_line(kvs-bool-ref-load)
-    if (!*filename_exists_result)
+    if (!*exists_res)
     {
         GetLogger().LogError() << "File not found" << filename;
         return score::MakeUnexpected(ErrorCode::kFileNotFound);
@@ -528,11 +804,25 @@ score::Result<size_t> Kvs::GetStorageFileSize() const noexcept
     return total_size;
 }
 
+/*
+ * input:    none.
+ * behavior: Dry run of Flush(): serializes the in-memory values, checks the storage limit and projects the total
+ *           size of all persisted files after a flush, excluding the current storage files (slot 0) it overwrites.
+ * output:   projected total size in bytes; kOutOfStorageSpace if the storage limit would be exceeded,
+ *           kPhysicalStorageFailure or a serialization error otherwise.
+ */
 score::Result<size_t> Kvs::CalculatePotentialSize() const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
-    auto result{SerializeAndCheck()};
+    // A flush overwrites slot 0, so its existing files are not part of the projected total.
+    const auto replaced_size_res{GetSlotFilesSize(SnapshotId{0U})};
+    if (!replaced_size_res)
+    {
+        return score::MakeUnexpected<size_t>(replaced_size_res.error());
+    }
+
+    auto result{SerializeAndCheck(*replaced_size_res)};
     if (!result)
     {
         return score::MakeUnexpected<size_t>(result.error());
@@ -546,53 +836,23 @@ score::Result<size_t> Kvs::CalculatePotentialSize() const noexcept
         return score::MakeUnexpected<size_t>(current_size_result.error());
     }
 
-    return *current_size_result + buffer.size() + kHashFileSize;
+    return (*current_size_result - *replaced_size_res) + buffer.size() + kHashFileSize;
 }
 
+/*
+ * input:    params - open parameters of the instance.
+ * behavior: Stores the parameters, derives the file prefix "<working_dir>/kvs_<instance_id>" (working_dir "./" if
+ *           empty) used by all slot file helpers, and creates the filesystem, JSON parser and JSON writer.
+ * output:   void (constructor).
+ */
 Kvs::Kvs(const KvsOpenParameters& params) noexcept
     : params_{params},
+      filename_prefix_{BuildFilenamePrefix(params)},
       filesystem_{
           std::make_unique<score::filesystem::Filesystem>(score::filesystem::FilesystemFactory{}.CreateInstance())},
       parser_{std::make_unique<score::json::JsonParser>()},
       writer_{std::make_unique<score::json::JsonWriter>()}
 {
-}
-
-score::Result<void> Kvs::SnapshotRotate() const noexcept
-{
-    for (size_t index{params_.snapshot_count_limit}; index > 0; --index)
-    {
-        const score::filesystem::Path hash_old{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
-                                               std::to_string(index - 1) + std::string{kHashSuffix}};
-        const score::filesystem::Path hash_new{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
-                                               std::to_string(index) + std::string{kHashSuffix}};
-        const score::filesystem::Path snapshot_old{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
-                                                   std::to_string(index - 1) + std::string{kJsonSuffix}};
-        const score::filesystem::Path snapshot_new{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
-                                                   std::to_string(index) + std::string{kJsonSuffix}};
-
-        GetLogger().LogInfo() << "rotating:" << snapshot_old << "->" << snapshot_new;
-        // Rename hash.
-        const auto hash_rename{score::os::Stdio::instance().rename(hash_old.CStr(), hash_new.CStr())};
-        if ((!hash_rename.has_value()) && (hash_rename.error() != score::os::Error::Code::kNoSuchFileOrDirectory))
-        {
-            GetLogger().LogError() << "error: could not rename hash file" << snapshot_old << "-"
-                                   << hash_rename.error().ToString();
-            return score::MakeUnexpected(ErrorCode::kPhysicalStorageFailure);
-        }
-
-        // Rename snapshot.
-        const auto snapshot_rename{score::os::Stdio::instance().rename(snapshot_old.CStr(), snapshot_new.CStr())};
-        if ((!snapshot_rename.has_value()) &&
-            (snapshot_rename.error() != score::os::Error::Code::kNoSuchFileOrDirectory))
-        {
-            GetLogger().LogError() << "error: could not rename snapshot file" << snapshot_old << "-"
-                                   << snapshot_rename.error().ToString();
-            return score::MakeUnexpected(ErrorCode::kPhysicalStorageFailure);
-        }
-    }
-
-    return {};
 }
 
 score::Result<KvsMap> Kvs::ParseJsonData(const std::string& data) const noexcept
@@ -689,12 +949,18 @@ score::Result<KvsMap> Kvs::OpenJson(const score::filesystem::Path& prefix,
     return std::move(*parse_result);
 }
 
-score::Result<void> Kvs::WriteJsonData(const std::string& buffer) const noexcept
+/*
+ * input:    buffer - serialized JSON data; snapshot_id - target slot (0 is the current storage).
+ * behavior: Creates the directory if needed, writes the JSON and hash data to temporary files, renames them over
+ *           the files of the slot (creating or overwriting them) and syncs the directory.
+ * output:   void on success; kPhysicalStorageFailure or a write error otherwise.
+ */
+score::Result<void> Kvs::WriteJsonData(const std::string& buffer, const SnapshotId& snapshot_id) const noexcept
 {
-    const score::filesystem::Path json_path{filename_prefix_.Native() + std::string{kSnapshotSeparator} + "0" +
-                                            std::string{kJsonSuffix}};
-    const score::filesystem::Path hash_path{filename_prefix_.Native() + std::string{kSnapshotSeparator} + "0" +
-                                            std::string{kHashSuffix}};
+    const std::string slot_prefix{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
+                                  std::to_string(snapshot_id.id)};
+    const score::filesystem::Path json_path{slot_prefix + std::string{kJsonSuffix}};
+    const score::filesystem::Path hash_path{slot_prefix + std::string{kHashSuffix}};
     const score::filesystem::Path dir{json_path.ParentPath()};
     if (dir.Empty())
     {
@@ -751,7 +1017,14 @@ score::Result<void> Kvs::WriteJsonData(const std::string& buffer) const noexcept
     return {};
 }
 
-score::Result<std::string> Kvs::SerializeAndCheck() const noexcept
+/*
+ * input:    replaced_size - size of persisted files that the following write overwrites (0 if none).
+ * behavior: Serializes the in-memory values to JSON. With a configured storage limit, projects the total size as
+ *           all persisted files minus replaced_size plus the new JSON and hash data, and checks it against the limit.
+ * output:   the JSON buffer on success; kJsonGeneratorError or a serialization error if serialization fails,
+ *           kOutOfStorageSpace if the limit would be exceeded, kPhysicalStorageFailure if a size cannot be read.
+ */
+score::Result<std::string> Kvs::SerializeAndCheck(const size_t replaced_size) const noexcept
 {
     // 1. Serialize the current KVS map.
     auto converted{KvsValueToAny(current_values_)};
@@ -783,8 +1056,8 @@ score::Result<std::string> Kvs::SerializeAndCheck() const noexcept
             return score::MakeUnexpected<std::string>(current_size_result.error());
         }
 
-        // 3. Projected total after this flush.
-        const size_t total_size{*current_size_result + buffer.size() + kHashFileSize};
+        // 3. Projected total after this write. The replaced files are part of the current size.
+        const size_t total_size{(*current_size_result - replaced_size) + buffer.size() + kHashFileSize};
 
         // 4. Check against the limit.
         if (total_size > quota)
@@ -816,8 +1089,8 @@ score::Result<size_t> Kvs::GetCurrentStorageSize() const noexcept
         total_size += *size_result;
     }
 
-    // Add the size of current and historical snapshots that will be kept after rotation (0 to N-1).
-    for (size_t snapshot_index{0U}; snapshot_index < params_.snapshot_count_limit; ++snapshot_index)
+    // Add the size of the current storage (0) and of all snapshot slots (1 to N).
+    for (size_t snapshot_index{0U}; snapshot_index <= params_.snapshot_count_limit; ++snapshot_index)
     {
         const std::string snapshot_suffix{std::string{kSnapshotSeparator} + std::to_string(snapshot_index)};
 

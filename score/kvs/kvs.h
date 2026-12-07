@@ -147,8 +147,15 @@ class Kvs final
     /// @return Nothing on success, or an ErrorCode on failure.
     score::Result<void> Flush() noexcept;
 
-    /// @brief Retrieves the number of snapshots currently stored in the key-value store.
-    /// @return The number of snapshots on success, or an ErrorCode on failure.
+    /// @brief Retrieves the number of occupied snapshot slots.
+    ///
+    /// Counts the slots 1..SnapshotMaxCount() whose KVS file and hash file both exist.
+    /// Free slots may lie between occupied ones. The current storage (slot 0) and slots with only one of the
+    /// two files are not counted.
+    ///
+    /// @return The number of occupied snapshot slots on success.
+    /// `kPhysicalStorageFailure` if the existence of a file cannot be determined.
+    /// @note comp_req__kvs__snapshot_id_api, comp_req__kvs__snapshot_max_num_cfg
     score::Result<size_t> SnapshotCount() const noexcept;
 
     /// @brief Retrieves the maximum number of snapshots that can be stored.
@@ -159,28 +166,91 @@ class Kvs final
     /// @return The maximum number of snapshots.
     size_t SnapshotMaxCount() const noexcept;
 
-    /// @brief Restores the state of the key-value store from a specified snapshot.
-    /// @param snapshot_id The identifier of the snapshot to restore from.
-    /// @return Nothing on success, or an ErrorCode on failure.
+    /// @brief Restores the in-memory values from the snapshot in the slot selected by index.
+    ///
+    /// Only the in-memory values are replaced; no file is written. Call Flush() to persist the restored state.
+    /// On failure the in-memory values are not changed.
+    ///
+    /// @param snapshot_id One-based snapshot slot index in the range 1..SnapshotMaxCount().
+    /// @return Nothing on success.
+    /// `kInvalidSnapshotId` if the index is 0 or above SnapshotMaxCount(), or if the slot is free
+    /// (KVS file or hash file missing).
+    /// `kPhysicalStorageFailure` if the existence of the slot files cannot be determined.
+    /// `kKvsFileReadError`, `kKvsHashFileReadError`, `kValidationFailed` or a parse error if the snapshot
+    /// cannot be read, fails hash validation or cannot be parsed.
+    /// @note comp_req__kvs__snapshot_restore_api, comp_req__kvs__snapshot_slot_index_vali,
+    /// comp_req__kvs__recovery_snapshot_restore
     score::Result<void> SnapshotRestore(const SnapshotId& snapshot_id) noexcept;
 
-    /// @brief Retrieves the filename associated with a given snapshot ID.
-    /// @param snapshot_id The identifier of the snapshot for which the filename is to be retrieved.
-    /// @return The path of the snapshot's KVS file on success, or an ErrorCode on failure.
+    /// @brief Checks whether the snapshot slot selected by index is occupied.
+    ///
+    /// A slot is occupied only if both its KVS file and its hash file exist.
+    ///
+    /// @param snapshot_id One-based snapshot slot index in the range 1..SnapshotMaxCount().
+    /// @return `true` if the snapshot exists and `false` if the slot is free on success.
+    /// `kInvalidSnapshotId` if the index is 0 or above SnapshotMaxCount().
+    /// `kPhysicalStorageFailure` if the existence of a file cannot be determined.
+    /// @note comp_req__kvs__snapshot_slot_free_api, comp_req__kvs__snapshot_slot_index_vali
+    [[nodiscard]] score::Result<bool> SnapshotExist(const SnapshotId& snapshot_id) const noexcept;
+
+    /// @brief Creates a snapshot of the in-memory values in the snapshot slot selected by index.
+    ///
+    /// The in-memory values are written including changes that have not been flushed.
+    /// An existing snapshot in the slot is overwritten, otherwise a new one is created.
+    /// The KVS file and its hash file are written; the current storage (slot 0) is not changed.
+    ///
+    /// @param snapshot_id One-based snapshot slot index in the range 1..SnapshotMaxCount().
+    /// @return Nothing on success.
+    /// `kInvalidSnapshotId` if the index is 0 or above SnapshotMaxCount().
+    /// `kOutOfStorageSpace` if the configured storage limit would be exceeded.
+    /// `kPhysicalStorageFailure` if the files cannot be written.
+    /// Another ErrorCode for other failures (e.g. serialization).
+    /// @note comp_req__kvs__snapshot_create_api, comp_req__kvs__snapshot_create, comp_req__kvs__snapshot_overwrite,
+    /// comp_req__kvs__snapshot_source, comp_req__kvs__snapshot_slot_index_vali
+    score::Result<void> SnapshotCreate(const SnapshotId& snapshot_id) noexcept;
+
+    /// @brief Deletes the snapshot in the snapshot slot selected by index.
+    ///
+    /// The KVS file and its hash file are removed. If only one of them exists, it is removed as well.
+    /// The current storage (slot 0) and the in-memory values are not changed.
+    ///
+    /// @param snapshot_id One-based snapshot slot index in the range 1..SnapshotMaxCount().
+    /// @return Nothing on success.
+    /// `kInvalidSnapshotId` if the index is 0 or above SnapshotMaxCount(), or if the slot is free.
+    /// `kPhysicalStorageFailure` if a file cannot be checked or removed, or the removal cannot be synced.
+    /// @note comp_req__kvs__snapshot_remove_api, comp_req__kvs__snapshot_slot_index_vali,
+    /// comp_req__kvs__explicit_snapshot_operations
+    score::Result<void> SnapshotDelete(const SnapshotId& snapshot_id) noexcept;
+
+    /// @brief Retrieves the path of the KVS file of a slot.
+    ///
+    /// Index 0 selects the current storage; indices 1..SnapshotMaxCount() select snapshot slots.
+    ///
+    /// @param snapshot_id Slot index in the range 0..SnapshotMaxCount().
+    /// @return The path of the existing KVS file on success.
+    /// `kInvalidSnapshotId` if the index is above SnapshotMaxCount().
+    /// `kFileNotFound` if the file does not exist.
+    /// `kPhysicalStorageFailure` if the existence of the file cannot be determined.
+    /// @note comp_req__kvs__snapshot_slot_index_vali
     score::Result<score::filesystem::Path> KvsFilePath(const SnapshotId& snapshot_id) const noexcept;
 
-    /// @brief Retrieves the filename of the hash file associated with a given snapshot ID.
+    /// @brief Retrieves the path of the hash file of a slot.
     ///
-    /// The hash file stores integrity information for the snapshot.
+    /// The hash file stores integrity information for the KVS file of the slot.
+    /// Index 0 selects the current storage; indices 1..SnapshotMaxCount() select snapshot slots.
     ///
-    /// @param snapshot_id The identifier of the snapshot for which the hash filename is requested.
-    /// @return The path of the snapshot's hash file on success, or an ErrorCode on failure.
+    /// @param snapshot_id Slot index in the range 0..SnapshotMaxCount().
+    /// @return The path of the existing hash file on success.
+    /// `kInvalidSnapshotId` if the index is above SnapshotMaxCount().
+    /// `kFileNotFound` if the file does not exist.
+    /// `kPhysicalStorageFailure` if the existence of the file cannot be determined.
+    /// @note comp_req__kvs__snapshot_slot_index_vali
     score::Result<score::filesystem::Path> HashFilePath(const SnapshotId& snapshot_id) const noexcept;
 
     /// @brief Retrieves the size of the persisted key-value store on disk.
     ///
     /// Returns the combined size in bytes of the current KVS data file and its hash file (snapshot 0).
-    /// Rotated snapshots and the defaults files are not included.
+    /// Snapshot files and the defaults files are not included.
     /// The size is read from storage, so it reflects the last successful `Flush()` and not pending in-memory changes.
     /// A missing file counts as 0 bytes, so a store that was never flushed reports 0 instead of an error.
     ///
@@ -199,11 +269,8 @@ class Kvs final
     score::Result<size_t> CalculatePotentialSize() const noexcept;
 
   private:
-    /// @brief Counts the existing snapshots. Caller must hold `mutex_`.
+    /// @brief Counts the occupied snapshot slots 1..SnapshotMaxCount(). Caller must hold `mutex_`.
     score::Result<size_t> SnapshotCountInternal() const noexcept;
-
-    /// @brief Rotates the snapshots, ensuring that the maximum count is maintained.
-    score::Result<void> SnapshotRotate() const noexcept;
 
     /// @brief Parses JSON data into a map of key-value pairs.
     score::Result<KvsMap> ParseJsonData(const std::string& data) const noexcept;
@@ -212,13 +279,39 @@ class Kvs final
     score::Result<KvsMap> OpenJson(const score::filesystem::Path& prefix,
                                    const OpenJsonNeedFile need_file) const noexcept;
 
-    /// @brief Writes the provided data to the current JSON file and its hash file.
-    score::Result<void> WriteJsonData(const std::string& buffer) const noexcept;
+    /// @brief Checks that a snapshot slot index is in the range 1..SnapshotMaxCount().
+    score::Result<void> ValidateSnapshotId(const SnapshotId& snapshot_id) const noexcept;
+
+    /// @brief Checks whether a file exists, mapping a failed check to kPhysicalStorageFailure.
+    score::Result<bool> FileExists(const score::filesystem::Path& path) const noexcept;
+
+    /// @brief Checks whether both the KVS file and the hash file of a slot exist.
+    /// Caller must hold `mutex_` and has validated the index.
+    score::Result<bool> SnapshotExistInternal(const SnapshotId& snapshot_id) const noexcept;
+
+    /// @brief Retrieves the path of an existing file of a slot (0..SnapshotMaxCount()). Caller must hold `mutex_`.
+    /// @param snapshot_id Slot index, 0 is the current storage.
+    /// @param suffix File suffix, kJsonSuffix or kHashSuffix.
+    score::Result<score::filesystem::Path> SlotFilePath(const SnapshotId& snapshot_id,
+                                                        const std::string_view suffix) const noexcept;
+
+    /// @brief Retrieves the combined size of the KVS file and hash file of a slot (missing files count 0).
+    /// @param snapshot_id Slot index, 0 is the current storage.
+    score::Result<size_t> GetSlotFilesSize(const SnapshotId& snapshot_id) const noexcept;
+
+    /// @brief Retrieves the size of a slot's files that a write replaces, for the storage limit check.
+    ///
+    /// Returns 0 without file system calls when no storage limit is configured.
+    score::Result<size_t> GetQuotaReplacedSize(const SnapshotId& snapshot_id) const noexcept;
+
+    /// @brief Writes the provided data to the JSON file and hash file of the given slot (0 is the current storage).
+    score::Result<void> WriteJsonData(const std::string& buffer, const SnapshotId& snapshot_id) const noexcept;
 
     /// @brief Serializes the KVS and checks the projected total size against the storage limit.
-    score::Result<std::string> SerializeAndCheck() const noexcept;
+    /// @param replaced_size Size of persisted files that the write replaces, excluded from the projected total.
+    score::Result<std::string> SerializeAndCheck(const size_t replaced_size) const noexcept;
 
-    /// @brief Retrieves the current storage size of all persisted files (defaults and snapshots).
+    /// @brief Retrieves the current storage size of all persisted files (defaults, current storage and snapshots).
     score::Result<size_t> GetCurrentStorageSize() const noexcept;
 
     /// Parameters that have been used to open this instance.
