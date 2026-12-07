@@ -156,13 +156,15 @@ def assert_data_files_after_flushes(version: str, names: list[str]) -> list[str]
 def hash_file_for(data_file: str) -> str:
     return data_file.removesuffix(".json") + ".hash"
 
+
 # Flushes of the data file tests: more than the 3 snapshots kept by default.
 DATA_FILES_FLUSH_COUNT = 4
 
 # Leftover temp files of the current storage, planted with a wider mode.
 STALE_TEMP_FILES = [f"kvs_{INSTANCE_ID}_0.json.tmp", f"kvs_{INSTANCE_ID}_0.hash.tmp"]
 
-# Flushes of the permissions test, the default of 3 snapshots: Rust then keeps the oldest snapshot holding the first flush.
+# Flushes of the permissions test, the default of 3 snapshots:
+# Rust then keeps the oldest snapshot holding the first flush.
 PERMISSIONS_FLUSH_COUNT = 3
 
 # File that the shell creates with the umask of the case, just before it starts the scenario.
@@ -248,9 +250,7 @@ class TestExplicitFlush(CommonScenario):
         restart = run_named_scenario(target, target_path, "cit.persistency.stored_values", config, execution_timeout)
         return AfterExit(results, restart)
 
-    def test_storage_written_only_at_flush(
-        self, version: str, results: ScenarioResult, logs_info_level: LogContainer
-    ):
+    def test_storage_written_only_at_flush(self, version: str, results: ScenarioResult, logs_info_level: LogContainer):
         """
         Checks that the storage files change only when flush is called.
 

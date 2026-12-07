@@ -552,9 +552,8 @@ score::Result<bool> Kvs::SnapshotExistInternal(const SnapshotId& snapshot_id) co
 {
     const std::string slot_prefix{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
                                   std::to_string(snapshot_id.id)};
-    const std::array<score::filesystem::Path, 2> paths{
-        score::filesystem::Path{slot_prefix + std::string{kJsonSuffix}},
-        score::filesystem::Path{slot_prefix + std::string{kHashSuffix}}};
+    const std::array<score::filesystem::Path, 2> paths{score::filesystem::Path{slot_prefix + std::string{kJsonSuffix}},
+                                                       score::filesystem::Path{slot_prefix + std::string{kHashSuffix}}};
 
     for (const auto& path : paths)
     {
@@ -566,10 +565,12 @@ score::Result<bool> Kvs::SnapshotExistInternal(const SnapshotId& snapshot_id) co
         // codeql::misra_deviation_next_line(kvs-bool-ref-load)
         if (!*exists_res)
         {
+            // codeql::misra_deviation_next_line(kvs-bool-ref-binding)
             return false;
         }
     }
 
+    // codeql::misra_deviation_next_line(kvs-bool-ref-binding)
     return true;
 }
 
@@ -594,9 +595,8 @@ score::Result<void> Kvs::SnapshotDelete(const SnapshotId& snapshot_id) noexcept
     const std::string slot_prefix{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
                                   std::to_string(snapshot_id.id)};
     // The KVS file is removed first: without it the slot already reads as free.
-    const std::array<score::filesystem::Path, 2> paths{
-        score::filesystem::Path{slot_prefix + std::string{kJsonSuffix}},
-        score::filesystem::Path{slot_prefix + std::string{kHashSuffix}}};
+    const std::array<score::filesystem::Path, 2> paths{score::filesystem::Path{slot_prefix + std::string{kJsonSuffix}},
+                                                       score::filesystem::Path{slot_prefix + std::string{kHashSuffix}}};
 
     bool any_exists{false};
     for (const auto& path : paths)
@@ -652,7 +652,10 @@ score::Result<bool> Kvs::FileExists(const score::filesystem::Path& path) const n
         GetLogger().LogError() << "Failed to check if file exists" << path;
         return score::MakeUnexpected(ErrorCode::kPhysicalStorageFailure);
     }
-    return *exists_res;
+    // codeql::misra_deviation_next_line(kvs-bool-ref-load)
+    const bool exists{*exists_res};
+    // codeql::misra_deviation_next_line(kvs-bool-ref-binding)
+    return exists;
 }
 
 /*

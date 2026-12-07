@@ -176,7 +176,6 @@ score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
         return score::MakeUnexpected(static_cast<ErrorCode>(*entry_res.error()));
     }
 
-
     if ((params.current_load_policy != KvsLoad::kIgnored) && (params.snapshot_id > params.snapshot_count_limit))
     {
         GetLogger().LogError() << "[instance=" << params.instance_id << "]"
