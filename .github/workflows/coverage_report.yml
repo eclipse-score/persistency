@@ -43,7 +43,7 @@ jobs:
         with:
           disk-cache-key: ${{ github.job }}
       # Needs bazel on PATH: the action resolves `bazel info install_base`.
-      - uses: eclipse-score/cicd-actions/unblock-user-namespace-for-linux-sandbox@92604d910af1122f9df441d94138759c8255ffaf # main (2026-11-25)
+      - uses: eclipse-score/cicd-actions/unblock-user-namespace-for-linux-sandbox@69a3a62139a136322df7b8377a1bb3ce4f86374e # main (2026-11-25)
       - name: Check coverage scope completeness
         run: ./.github/tools/check_coverage_scope.sh
       # The kvs_tool ITF tests run their binaries in a Docker container.
