@@ -43,7 +43,7 @@ jobs:
 
   docs:
     needs: [cit-tests] # Test reports are needed for traceability links
-    uses: eclipse-score/cicd-workflows/.github/workflows/docs.yml@a5f30a480baf997ce176bfc79282b9127c0a5a08 # main (2026-12-07)
+    uses: eclipse-score/cicd-workflows/.github/workflows/docs.yml@489563419332779cd76a5426bce9dff1035ad49f # main (2026-12-07)
     permissions:
       contents: read
     with:
