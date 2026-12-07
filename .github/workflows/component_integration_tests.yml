@@ -23,7 +23,7 @@ on:
 
 jobs:
   component-integration-tests:
-    uses: eclipse-score/cicd-workflows/.github/workflows/bazel.yml@d1e06cad88bb331bf52e026fc5b91ffd4ba758b0 # main (2026-11-27)
+    uses: eclipse-score/cicd-workflows/.github/workflows/bazel.yml@a5f30a480baf997ce176bfc79282b9127c0a5a08 # main (2026-12-07)
     permissions:
       contents: read
     with:
