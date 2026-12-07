@@ -43,26 +43,50 @@ INSTANCE_ID = 1
 # Current KVS file and its hash file, written by flush.
 STORAGE = [f"kvs_{INSTANCE_ID}_0.hash", f"kvs_{INSTANCE_ID}_0.json"]
 
-# Steps of the 'explicit_flush' scenario.
-STEPS = [
-    "open",
-    # Changes before the first flush, on empty storage: set.
-    "set",
-    "set",
-    "set",
-    "flush",
-    # Changes to stored keys, then the second flush: overwrite, remove.
-    "set",
-    "remove",
-    "flush",
-    # Changes after the last flush, never flushed: overwrite, remove, reset, set, restore of snapshot 1.
-    "set",
-    "remove",
-    "reset",
-    "set",
-    "restore",
-    "drop",
-]
+# Steps of the 'explicit_flush' scenario by version. C++ flush keeps no snapshot, so C++ creates snapshot 1
+# explicitly after the first flush ("snapshot_create"). Rust rotates snapshot 1 on the second flush.
+STEPS = {
+    "cpp": [
+        "open",
+        # Changes before the first flush, on empty storage: set.
+        "set",
+        "set",
+        "set",
+        "flush",
+        # Snapshot 1 with the state of the first flush.
+        "snapshot_create",
+        # Changes to stored keys, then the second flush: overwrite, remove.
+        "set",
+        "remove",
+        "flush",
+        # Changes after the last flush, never flushed: overwrite, remove, reset, set, restore of snapshot 1.
+        "set",
+        "remove",
+        "reset",
+        "set",
+        "restore",
+        "drop",
+    ],
+    "rust": [
+        "open",
+        # Changes before the first flush, on empty storage: set.
+        "set",
+        "set",
+        "set",
+        "flush",
+        # Changes to stored keys, then the second flush: overwrite, remove.
+        "set",
+        "remove",
+        "flush",
+        # Changes after the last flush, never flushed: overwrite, remove, reset, set, restore of snapshot 1.
+        "set",
+        "remove",
+        "reset",
+        "set",
+        "restore",
+        "drop",
+    ],
+}
 
 # Key-value pairs in memory at the last flush.
 FLUSHED_VALUES = {"kept": 1, "overwritten": 2}
@@ -108,9 +132,29 @@ TYPED_VALUES = {
     'quote" backslash\\': {"t": "i32", "v": 7},
 }
 
-# Data file of the current KVS storage and of snapshot 1.
+# Data and hash file of snapshot 1. Rust flush rotates them in; C++ flush writes no snapshot (see the version checks).
 CURRENT_DATA_FILE = f"kvs_{INSTANCE_ID}_0.json"
 SNAPSHOT_DATA_FILE = f"kvs_{INSTANCE_ID}_1.json"
+SNAPSHOT_HASH_FILE = f"kvs_{INSTANCE_ID}_1.hash"
+
+
+def assert_data_files_after_flushes(version: str, names: list[str]) -> list[str]:
+    """
+    Checks the data files of the working folder after several flushes, and returns them.
+
+    Rust flush rotates the data into snapshot 1 and older snapshots. C++ flush writes only the current data file,
+    snapshots are created explicitly, so the scenario creates none.
+    """
+    data_files = [name for name in names if re.fullmatch(rf"kvs_{INSTANCE_ID}_\d+\.json", name)]
+    if version == "cpp":
+        assert data_files == [CURRENT_DATA_FILE], f"files: {names}"
+    else:
+        assert {CURRENT_DATA_FILE, SNAPSHOT_DATA_FILE} <= set(data_files), f"files: {names}"
+    return data_files
+
+
+def hash_file_for(data_file: str) -> str:
+    return data_file.removesuffix(".json") + ".hash"
 
 # Flushes of the data file tests: more than the 3 snapshots kept by default.
 DATA_FILES_FLUSH_COUNT = 4
@@ -118,7 +162,7 @@ DATA_FILES_FLUSH_COUNT = 4
 # Leftover temp files of the current storage, planted with a wider mode.
 STALE_TEMP_FILES = [f"kvs_{INSTANCE_ID}_0.json.tmp", f"kvs_{INSTANCE_ID}_0.hash.tmp"]
 
-# Flushes of the permissions test, the default of 3 snapshots: the oldest snapshot then holds the first flush.
+# Flushes of the permissions test, the default of 3 snapshots: Rust then keeps the oldest snapshot holding the first flush.
 PERMISSIONS_FLUSH_COUNT = 3
 
 # File that the shell creates with the umask of the case, just before it starts the scenario.
@@ -204,46 +248,51 @@ class TestExplicitFlush(CommonScenario):
         restart = run_named_scenario(target, target_path, "cit.persistency.stored_values", config, execution_timeout)
         return AfterExit(results, restart)
 
-    def test_storage_written_only_at_flush(self, results: ScenarioResult, logs_info_level: LogContainer):
+    def test_storage_written_only_at_flush(
+        self, version: str, results: ScenarioResult, logs_info_level: LogContainer
+    ):
         """
         Checks that the storage files change only when flush is called.
 
-        After each of steps 2 to 13, the scenario program logs the name of every file in the working folder
-        and a fingerprint of the file (a hash of its content).
+        After each step of the scenario program, it logs the name of every file in the working folder and a
+        fingerprint of the file (a hash of its content).
 
         Steps:
         1. Create an empty working folder on the target and start the scenario program.
         2. Open the KVS (key-value store) with this folder as its storage.
         3. Set three keys: "kept" = 1, "overwritten" = 1, "removed" = 3.
         4. Flush (write the data in memory to the storage files).
-        5. Set "overwritten" to 2.
-        6. Remove the key "removed".
-        7. Flush again.
-        8. Set "overwritten" to 20.
-        9. Remove the key "kept".
-        10. Reset (remove all keys from memory).
-        11. Set "added" to 4.
-        12. Restore snapshot 1 (replace the data in memory with the copy from the first flush, which the KVS keeps).
-        13. Drop the KVS object (close it without a flush).
-        14. Check the files logged after each step: after a flush, that the data file and its hash file exist;
-            after any other step, that they are the same as after the step before.
+        5. C++ only: create snapshot 1 with the data of the first flush. C++ flush keeps no snapshot; Rust rotates
+           the files on the next flush instead.
+        6. Set "overwritten" to 2.
+        7. Remove the key "removed".
+        8. Flush again.
+        9. Set "overwritten" to 20.
+        10. Remove the key "kept".
+        11. Reset (remove all keys from memory).
+        12. Set "added" to 4.
+        13. Restore snapshot 1 (replace the data in memory with the data of the first flush).
+        14. Drop the KVS object (close it without a flush).
 
         Expected result:
-        - The program ends without an error and logs steps 2 to 13 in this order.
-        - After steps 2 and 3, the working folder is empty.
-        - After each flush (steps 4 and 7), the data file "kvs_1_0.json" and its hash file "kvs_1_0.hash" exist.
-        - After every other step, including after the drop, the file names and fingerprints are the same as after
-          the step before.
+        - The program ends without an error and logs the steps of this version in this order.
+        - The working folder is empty after the open step.
+        - After each flush, the data file and its hash file exist.
+        - After the C++ snapshot creation, only the files of snapshot 1 are added, and no existing file changes.
+        - After every other step, including the drop, the file names and fingerprints are the same as before it.
         """
         assert results.return_code == ResultCode.SUCCESS, results.stderr
         steps = [(log.step, parse_storage(log.storage)) for log in logs_info_level.get_logs("step")]
-        assert [step for step, _ in steps] == STEPS
+        assert [step for step, _ in steps] == STEPS[version]
 
-        # The working directory is empty before the KVS is opened.
         previous: dict[str, str] = {}
         for index, (step, storage) in enumerate(steps):
             if step == "flush":
                 assert set(STORAGE) <= storage.keys(), f"KVS or hash file missing after the flush at step {index}"
+            elif step == "snapshot_create":
+                added = storage.keys() - previous.keys()
+                assert added == {SNAPSHOT_DATA_FILE, SNAPSHOT_HASH_FILE}, f"files added at step {index}: {added}"
+                assert all(storage[name] == fingerprint for name, fingerprint in previous.items())
             else:
                 assert storage == previous, f"storage written without flush, at step {index} '{step}'"
             previous = storage
@@ -294,7 +343,7 @@ class TestStorageFilesFormatAndChecksum(CommonScenario):
     def test_config(self, temp_dir: Path) -> dict[str, Any]:
         return {**kvs_parameters(temp_dir), "flush_count": FLUSH_COUNT}
 
-    def test_data_files_are_json(self, target: Target, temp_dir: Path, results: ScenarioResult):
+    def test_data_files_are_json(self, version: str, target: Target, temp_dir: Path, results: ScenarioResult):
         """
         Checks that every data file is JSON text that holds the key-value pairs of a flush.
 
@@ -308,26 +357,25 @@ class TestStorageFilesFormatAndChecksum(CommonScenario):
            non-ASCII letter "ä". The array holds a value of several types, an empty string, an empty array and an
            empty object. The object holds a nested object. Also set the key `quote" backslash\\` to an I32 value.
         4. Set "generation" to 1 and flush (write the data in memory to the storage files). Repeat with "generation"
-           = 2, 3 and 4. At each flush, the data of the flush before becomes snapshot 1 ("kvs_1_1.json"), snapshot 1
-           becomes snapshot 2, and so on.
+           = 2, 3 and 4. Rust: at each flush, the data of the flush before becomes snapshot 1 ("kvs_1_1.json"),
+           snapshot 1 becomes snapshot 2, and so on. C++: each flush writes only "kvs_1_0.json".
         5. List the working folder and download every data file "kvs_1_<n>.json" from the target.
         6. Decode each data file as UTF-8 and parse it as JSON text.
 
         Expected result:
         - The program ends without an error.
-        - At least the current data file "kvs_1_0.json" and snapshot 1 "kvs_1_1.json" exist. The number of older
-          snapshots is not checked.
+        - C++: only the current data file "kvs_1_0.json" exists. Rust: "kvs_1_0.json" and snapshot 1 "kvs_1_1.json"
+          exist, and the number of older snapshots is not checked.
         - Each data file is UTF-8 text that parses as JSON. A parser error, for example for a character that is not
           escaped, fails the test.
         - "kvs_1_0.json" holds the values of step 3 and "generation" = 4 in the KVS file format: the object
           {"t": "obj", "v": {...}} with every key and its type-tagged value {"t": <type>, "v": <value>}.
-        - Every snapshot "kvs_1_<n>.json" holds the same with "generation" = 4 - n, the data of the n-th flush before
-          the last one.
+        - Rust: every snapshot "kvs_1_<n>.json" holds the same with "generation" = 4 - n, the data of the n-th flush
+          before the last one.
         """
         assert results.return_code == ResultCode.SUCCESS, results.stderr
         names = execute_checked(target, f"ls {shlex.quote(str(temp_dir))}").split()
-        data_files = [name for name in names if re.fullmatch(rf"kvs_{INSTANCE_ID}_\d+\.json", name)]
-        assert {CURRENT_DATA_FILE, SNAPSHOT_DATA_FILE} <= set(data_files), f"files: {names}"
+        data_files = assert_data_files_after_flushes(version, names)
 
         # KVS file content of each flush, by the value of "generation".
         flushed = {
@@ -341,7 +389,7 @@ class TestStorageFilesFormatAndChecksum(CommonScenario):
             content = json.loads(read_file_on_target(target, temp_dir / name).decode("utf-8"))
             assert content == flushed.get(FLUSH_COUNT - snapshot), name
 
-    def test_hash_files_hold_checksum(self, target: Target, temp_dir: Path, results: ScenarioResult):
+    def test_hash_files_hold_checksum(self, version: str, target: Target, temp_dir: Path, results: ScenarioResult):
         """
         Checks that every data file has a hash file next to it that holds the checksum of exactly this data file.
 
@@ -354,18 +402,17 @@ class TestStorageFilesFormatAndChecksum(CommonScenario):
 
         Expected result:
         - The program ends without an error.
-        - At least "kvs_1_0.json" and "kvs_1_1.json" exist.
+        - C++: only "kvs_1_0.json" exists. Rust: "kvs_1_0.json" and "kvs_1_1.json" exist.
         - For every data file, the hash file with the same number "kvs_1_<n>.hash" exists in the same folder.
         - Each hash file holds exactly the 4 bytes of step 4, so its checksum was generated from the content of its
           data file.
         """
         assert results.return_code == ResultCode.SUCCESS, results.stderr
         names = execute_checked(target, f"ls {shlex.quote(str(temp_dir))}").split()
-        data_files = [name for name in names if re.fullmatch(rf"kvs_{INSTANCE_ID}_\d+\.json", name)]
-        assert {CURRENT_DATA_FILE, SNAPSHOT_DATA_FILE} <= set(data_files), f"files: {names}"
+        data_files = assert_data_files_after_flushes(version, names)
 
         for name in data_files:
-            hash_name = name.removesuffix(".json") + ".hash"
+            hash_name = hash_file_for(name)
             assert hash_name in names, f"no hash file next to {name}, files: {names}"
             data = read_file_on_target(target, temp_dir / name)
             checksum = adler32(data).to_bytes(length=4, byteorder="big")
@@ -395,6 +442,7 @@ class TestDataPersistedInFiles(CommonScenario):
 
     def test_data_loaded_from_files(
         self,
+        version: str,
         target: Target,
         target_path: Path,
         temp_dir: Path,
@@ -406,18 +454,23 @@ class TestDataPersistedInFiles(CommonScenario):
 
         Steps:
         1. Open the KVS in an empty folder, set "counter" to 0, 1, 2 and 3, and flush after each set.
-        2. Check the type of each data and hash file "kvs_1_<n>.json" and "kvs_1_<n>.hash".
+        2. Check the type of each storage file: each data and hash file "kvs_1_<n>.json" and "kvs_1_<n>.hash".
+           Rust also keeps snapshot 1 ("kvs_1_1.json" and "kvs_1_1.hash"); C++ flush writes only "kvs_1_0".
         3. Copy "kvs_1_0.json" and "kvs_1_0.hash" to "kvs_2_0.json" and "kvs_2_0.hash".
         4. In a new process, open KVS instance 2 with load mode Required and log all key-value pairs.
 
         Expected result:
-        - "kvs_1_0" and "kvs_1_1" exist, and each data and hash file is a regular file.
+        - C++: exactly "kvs_1_0.json" and "kvs_1_0.hash" exist. Rust: they and snapshot 1 exist.
+          Each file is a regular file.
         - Instance 2 loads exactly "counter" = 3, the value of the last flush.
         """
         assert results.return_code == ResultCode.SUCCESS, results.stderr
         names = execute_checked(target, f"ls {shlex.quote(str(temp_dir))}").split()
         storage = [name for name in names if re.fullmatch(rf"kvs_{INSTANCE_ID}_\d+\.(json|hash)", name)]
-        assert {*STORAGE, SNAPSHOT_DATA_FILE, f"kvs_{INSTANCE_ID}_1.hash"}.issubset(storage), f"files: {names}"
+        if version == "cpp":
+            assert sorted(storage) == sorted(STORAGE), f"files: {names}"
+        else:
+            assert {*STORAGE, SNAPSHOT_DATA_FILE, SNAPSHOT_HASH_FILE}.issubset(storage), f"files: {names}"
         not_regular = [name for name in storage if not file_exists(target, temp_dir / name)]
         assert not_regular == [], "storage files that are not regular files"
 
@@ -455,7 +508,7 @@ class TestSchemaVersionField(CommonScenario):
         return {**kvs_parameters(temp_dir), "count": DATA_FILES_FLUSH_COUNT}
 
     def test_schema_version_field(
-        self, request: pytest.FixtureRequest, target: Target, temp_dir: Path, results: ScenarioResult
+        self, version: str, request: pytest.FixtureRequest, target: Target, temp_dir: Path, results: ScenarioResult
     ):
         """
         Checks that each data file has a schema version as a dedicated top-level field.
@@ -466,7 +519,8 @@ class TestSchemaVersionField(CommonScenario):
         3. Look for a version field among the top-level members of each file.
 
         Expected result:
-        - "kvs_1_0.json" and "kvs_1_1.json" exist, and each data file is a JSON object.
+        - C++: only "kvs_1_0.json" exists. Rust: "kvs_1_0.json" and "kvs_1_1.json" exist.
+          Each data file is a JSON object.
         - The payload key "counter" is not a top-level member.
         - Each data file has a version field.
 
@@ -480,7 +534,7 @@ class TestSchemaVersionField(CommonScenario):
             for name in names
             if re.fullmatch(rf"kvs_{INSTANCE_ID}_\d+\.json", name)
         }
-        assert {CURRENT_DATA_FILE, SNAPSHOT_DATA_FILE}.issubset(data_files), f"files: {names}"
+        assert_data_files_after_flushes(version, names)
         not_object = [name for name, content in data_files.items() if not isinstance(content, dict)]
         assert not_object == [], "data files that are not JSON objects"
         mixed = [name for name, content in data_files.items() if "counter" in content]
@@ -550,7 +604,9 @@ class TestStorageFilePermissions(CommonScenario):
         # The QNX image has "sh" only as "/bin/sh", not in the PATH.
         return ["/bin/sh", "-c", f"umask {umask} && : > {shlex.quote(str(temp_dir / UMASK_PROBE))} && exec {scenario}"]
 
-    def test_storage_files_have_mode_640(self, target: Target, temp_dir: Path, umask: str, results: ScenarioResult):
+    def test_storage_files_have_mode_640(
+        self, version: str, target: Target, temp_dir: Path, umask: str, results: ScenarioResult
+    ):
         """
         Checks that each data and hash file created by flush has mode 0640.
 
@@ -562,7 +618,8 @@ class TestStorageFilePermissions(CommonScenario):
 
         Expected result:
         - Precondition: the probe file has mode 0666 without the umask bits, and no temp file is left.
-        - The data and hash files "kvs_1_<n>.json" and "kvs_1_<n>.hash" exist for n = 0, 1 and 2.
+        - The data and hash files "kvs_1_0" exist. Rust also has "kvs_1_1" and "kvs_1_2"; C++ flush writes only
+          "kvs_1_0".
         - Each data and hash file has mode 0640.
         """
         assert results.return_code == ResultCode.SUCCESS, results.stderr
@@ -578,11 +635,9 @@ class TestStorageFilePermissions(CommonScenario):
         storage = {
             name: mode for name, mode in modes.items() if re.fullmatch(rf"kvs_{INSTANCE_ID}_\d+\.(json|hash)", name)
         }
-        expected_files = {
-            f"kvs_{INSTANCE_ID}_{snapshot}.{ext}"
-            for snapshot in range(PERMISSIONS_FLUSH_COUNT)
-            for ext in ("json", "hash")
-        }
+        # C++ flush writes only the current storage, Rust also rotates the snapshots 1 and 2 in.
+        snapshots = [0] if version == "cpp" else range(PERMISSIONS_FLUSH_COUNT)
+        expected_files = {f"kvs_{INSTANCE_ID}_{snapshot}.{ext}" for snapshot in snapshots for ext in ("json", "hash")}
         assert expected_files <= storage.keys(), f"files: {modes}"
         assert storage == dict.fromkeys(storage, "640")
 
@@ -647,7 +702,7 @@ class TestFailedFlushKeepsPersistedData(CommonScenario):
 
         Expected result:
         - Precondition: set of NaN succeeds, flush fails with the JSON generator error.
-        - Before the failed flush, "kvs_1_0" and "kvs_1_1" exist with their hash files.
+        - Before the failed flush, "kvs_1_0" exists with its hash file (Rust also has "kvs_1_1").
         - After the failed flush, the same storage files exist with the same fingerprints.
 
         Known Rust defect: flush rotates snapshots before it serializes, so a failed flush loses kvs_1_0.
@@ -669,7 +724,9 @@ class TestFailedFlushKeepsPersistedData(CommonScenario):
             for name, fingerprint in parse_storage(after_log.storage_after).items()
             if storage_file.fullmatch(name)
         }
-        assert {*STORAGE, SNAPSHOT_DATA_FILE, f"kvs_{INSTANCE_ID}_1.hash"} <= before.keys(), f"storage before: {before}"
+        # C++ flush writes only the current storage. Rust also has snapshot 1 after three flushes.
+        expected_before = set(STORAGE) if version == "cpp" else {*STORAGE, SNAPSHOT_DATA_FILE, SNAPSHOT_HASH_FILE}
+        assert expected_before <= before.keys(), f"storage before: {before}"
         if version == "rust":
             request.applymarker(pytest.mark.xfail(strict=True, reason=RUST_FLUSH_ROTATES_BEFORE_SERIALIZE))
         assert after == before, "storage files changed by the failed flush"
