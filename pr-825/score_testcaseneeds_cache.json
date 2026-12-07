@@ -3096,7 +3096,7 @@
   {
     "name": "TestExplicitFlush__test_storage_written_only_at_flush[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "251",
+    "line": "253",
     "result": "passed",
     "repo_name": "score_persistency",
     "hash": "",
@@ -6596,7 +6596,7 @@
   {
     "name": "TestExplicitFlush__test_storage_written_only_at_flush[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": "251",
+    "line": "253",
     "result": "passed",
     "repo_name": "score_persistency",
     "hash": "",

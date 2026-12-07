@@ -10082,7 +10082,7 @@
   {
     "name": "TestExplicitFlush__test_storage_written_only_at_flush[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 251,
+    "line": 253,
     "need": "comp_req__kvs__explicit_flush",
     "verify_type": "fully",
     "result": "passed",
@@ -21146,7 +21146,7 @@
   {
     "name": "TestExplicitFlush__test_storage_written_only_at_flush[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 251,
+    "line": 253,
     "need": "comp_req__kvs__explicit_flush",
     "verify_type": "fully",
     "result": "passed",
