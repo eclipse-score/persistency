@@ -511,9 +511,13 @@ std::string NormalizeDir(const std::string& dir) noexcept
     }
 
     std::string normalized{score::filesystem::Path{dir}.LexicallyNormal().Native()};
-    if ((normalized.size() > 1U) && (normalized.back() == score::filesystem::Path::preferred_separator))
+    if (normalized.size() > 1U)
     {
-        normalized.pop_back();
+        const char last{normalized.back()};
+        if (last == score::filesystem::Path::preferred_separator)
+        {
+            normalized.pop_back();
+        }
     }
     return normalized;
 }
