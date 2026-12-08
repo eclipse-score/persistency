@@ -30,7 +30,7 @@ jobs:
     # same-repository PRs without approval ||
     if: >-
       (github.event_name == 'merge_group') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
-    uses: eclipse-score/cicd-workflows/.github/workflows/license-check.yml@489563419332779cd76a5426bce9dff1035ad49f # main (2026-12-07)
+    uses: eclipse-score/cicd-workflows/.github/workflows/license-check.yml@dbfe625e07e1025da313a182f1039c66997bf237 # main (2026-12-07)
     with:
       runner-labels: ${{ vars.runner_labels_ghub24_standard_x64 || '"ubuntu-24.04"' }}
       repo-url: "${{ github.server_url }}/${{ github.repository }}"

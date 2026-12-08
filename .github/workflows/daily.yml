@@ -31,7 +31,7 @@ on:
 
 jobs:
   maintenance:
-    uses: eclipse-score/cicd-workflows/.github/workflows/daily.yml@489563419332779cd76a5426bce9dff1035ad49f # main (2026-12-07)
+    uses: eclipse-score/cicd-workflows/.github/workflows/daily.yml@dbfe625e07e1025da313a182f1039c66997bf237 # main (2026-12-07)
     # Same group as docs-publish.yml.
     # Both jobs write gh-pages.
     concurrency:

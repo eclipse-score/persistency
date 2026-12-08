@@ -33,7 +33,7 @@ jobs:
             build-targets: "//score/..."
             test-targets: "//score/..."
             test-args: "--test_timeout=180,900,2700,10800" # QEMU emulation is slow
-    uses: eclipse-score/cicd-workflows/.github/workflows/bazel.yml@489563419332779cd76a5426bce9dff1035ad49f # main (2026-12-07)
+    uses: eclipse-score/cicd-workflows/.github/workflows/bazel.yml@dbfe625e07e1025da313a182f1039c66997bf237 # main (2026-12-07)
     permissions:
       contents: read
     with:
