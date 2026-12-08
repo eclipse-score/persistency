@@ -15,6 +15,7 @@
 
 #include "score/kvs/internal/kvs_config_parser_impl.h"
 #include "score/kvs/internal/kvs_constants.h"
+#include "score/kvs/internal/kvs_helper.h"
 #include "score/kvs/internal/kvs_instance_registry.h"
 #include "score/kvs/internal/logger.h"
 
@@ -30,12 +31,15 @@ namespace
 {
 
 /// @brief Compares the kvs open options.
+///
+/// Directories are compared in their lexically normalized form, so different spellings of the same path are equal.
 bool operator==(const KvsOpenParameters& v1, const KvsOpenParameters& v2) noexcept
 {
     return (v1.current_load_policy == v2.current_load_policy) && (v1.default_load_policy == v2.default_load_policy) &&
            (v1.snapshot_id == v2.snapshot_id) && (v1.instance_id == v2.instance_id) &&
            (v1.snapshot_count_limit == v2.snapshot_count_limit) && (v1.storage_quota == v2.storage_quota) &&
-           (v1.working_dir == v2.working_dir);
+           (NormalizeDir(v1.working_dir) == NormalizeDir(v2.working_dir)) &&
+           (NormalizeDir(v1.default_storage_dir) == NormalizeDir(v2.default_storage_dir));
 }
 
 bool operator!=(const KvsOpenParameters& v1, const KvsOpenParameters& v2) noexcept
@@ -68,7 +72,8 @@ score::mw::log::LogStream& operator<<(score::mw::log::LogStream& stream, const K
     stream << "[snapshot_id=" << params.snapshot_id << "]";
     stream << "[current_load_policy=" << params.current_load_policy << "]";
     stream << "[default_load_policy=" << params.default_load_policy << "]";
-    stream << "[working_dir=" << params.working_dir << "]";
+    stream << "[working_dir=" << NormalizeDir(params.working_dir) << "]";
+    stream << "[default_storage_dir=" << NormalizeDir(params.default_storage_dir) << "]";
     stream << "[storage_quota=" << (params.storage_quota ? std::to_string(*params.storage_quota) : "unlimited") << "]";
     stream << "[snapshot_count_limit=" << params.snapshot_count_limit << "]";
     return stream;
@@ -99,6 +104,12 @@ KvsBuilder& KvsBuilder::KvsLoad(const score::kvs::KvsLoad& mode) noexcept
 KvsBuilder& KvsBuilder::WorkingDir(const std::string& working_dir) noexcept
 {
     params_.working_dir = working_dir;
+    return *this;
+}
+
+KvsBuilder& KvsBuilder::DefaultStorageDir(const std::string& default_storage_dir) noexcept
+{
+    params_.default_storage_dir = default_storage_dir;
     return *this;
 }
 
@@ -183,6 +194,12 @@ score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
         return score::MakeUnexpected(ErrorCode::kInvalidSnapshotId);
     }
 
+    // Without an explicit default storage directory, the default values file is read from the working directory.
+    if (params.default_storage_dir.empty())
+    {
+        params.default_storage_dir = params.working_dir;
+    }
+
     // Check if already exists.
     auto& entry{KvsInstanceRegistry::GetInstance().array.at(params.instance_id)};
     if (entry)
@@ -207,7 +224,8 @@ score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
     const score::filesystem::Path base_path{directory};
     const score::filesystem::Path filename_prefix{base_path /
                                                   (std::string{kFilenamePrefix} + std::to_string(params.instance_id))};
-    const score::filesystem::Path filename_default{filename_prefix.Native() + std::string{kDefaultSuffix}};
+    // The defaults file is read from the default storage directory, derived by the Kvs constructor.
+    const score::filesystem::Path& filename_default{kvs->default_filename_prefix_};
 
     score::Result<KvsMap> default_values{};
     // Load the default values if requested.

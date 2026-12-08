@@ -40,6 +40,7 @@ inline constexpr std::string_view kConfigKeyFormatVersion{"format_version"};
 inline constexpr std::string_view kConfigKeyInstanceList{"key_value_storage_list"};
 inline constexpr std::string_view kConfigKeyInstanceId{"instance_id"};
 inline constexpr std::string_view kConfigKeyWorkingDir{"working_dir"};
+inline constexpr std::string_view kConfigKeyDefaultStorageDir{"default_storage_dir"};
 inline constexpr std::string_view kConfigKeyDefaultLoadPolicy{"default_load_policy"};
 inline constexpr std::string_view kConfigKeyCurrentLoadPolicy{"current_load_policy"};
 inline constexpr std::string_view kConfigKeySnapshotCountLimit{"snapshot_count_limit"};

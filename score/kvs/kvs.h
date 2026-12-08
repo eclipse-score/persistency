@@ -327,6 +327,9 @@ class Kvs final
     /// Prefix used to construct this store's file paths.
     score::filesystem::Path filename_prefix_;
 
+    /// Prefix of the read-only default values file, located in the default storage directory.
+    score::filesystem::Path default_filename_prefix_;
+
     /// Filesystem handler for file operations.
     std::unique_ptr<score::filesystem::Filesystem> filesystem_;
 

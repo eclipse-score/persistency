@@ -784,3 +784,47 @@ TEST(kvs_has_unique_keys, has_unique_keys_duplicate_nested_in_array)
     KvsValue::Array array{KvsValue(int32_t{0}), KvsValue(std::move(inner))};
     EXPECT_FALSE(HasUniqueKeys(KvsValue(std::move(array))));
 }
+
+TEST(kvs_normalize_dir, empty_path_stays_empty)
+{
+    // An empty path is a value of its own and is not turned into the current directory.
+    EXPECT_EQ(NormalizeDir(""), "");
+}
+
+TEST(kvs_normalize_dir, current_directory_spellings_are_equal)
+{
+    EXPECT_EQ(NormalizeDir("."), ".");
+    EXPECT_EQ(NormalizeDir("./"), ".");
+    EXPECT_EQ(NormalizeDir("a/.."), ".");
+}
+
+TEST(kvs_normalize_dir, relative_path_spellings_are_equal)
+{
+    EXPECT_EQ(NormalizeDir("data"), "data");
+    EXPECT_EQ(NormalizeDir("data/"), "data");
+    EXPECT_EQ(NormalizeDir("./data"), "data");
+    EXPECT_EQ(NormalizeDir("./data/"), "data");
+    EXPECT_EQ(NormalizeDir("data//x/../"), "data");
+}
+
+TEST(kvs_normalize_dir, absolute_path_is_normalized)
+{
+    EXPECT_EQ(NormalizeDir("/opt/app/./data/"), "/opt/app/data");
+    EXPECT_EQ(NormalizeDir("/opt//app/x/../data"), "/opt/app/data");
+}
+
+TEST(kvs_normalize_dir, root_keeps_its_separator)
+{
+    EXPECT_EQ(NormalizeDir("/"), "/");
+}
+
+TEST(kvs_normalize_dir, leading_parent_reference_is_kept)
+{
+    // A relative path cannot move above its start lexically, so the leading ".." is kept.
+    EXPECT_EQ(NormalizeDir("../data/"), "../data");
+}
+
+TEST(kvs_normalize_dir, empty_and_current_directory_differ)
+{
+    EXPECT_NE(NormalizeDir(""), NormalizeDir("."));
+}

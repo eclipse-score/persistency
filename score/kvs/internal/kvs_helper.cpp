@@ -13,6 +13,7 @@
 
 #include "score/kvs/internal/kvs_helper.h"
 
+#include "score/filesystem/path.h"
 #include "score/utility.hpp"
 
 #include <algorithm>
@@ -500,6 +501,21 @@ bool HasUniqueKeys(const KvsValue& value) noexcept
             return true;
         }
     }
+}
+
+std::string NormalizeDir(const std::string& dir) noexcept
+{
+    if (dir.empty())
+    {
+        return dir;
+    }
+
+    std::string normalized{score::filesystem::Path{dir}.LexicallyNormal().Native()};
+    if ((normalized.size() > 1U) && (normalized.back() == score::filesystem::Path::preferred_separator))
+    {
+        normalized.pop_back();
+    }
+    return normalized;
 }
 
 }  // namespace score::kvs

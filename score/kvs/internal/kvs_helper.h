@@ -93,6 +93,14 @@ score::Result<score::json::Any> KvsValueToAny(const KvsMap& map) noexcept;
 /// @return True if every object in the value has unique keys.
 bool HasUniqueKeys(const KvsValue& value) noexcept;
 
+/// @brief Returns the lexically normalized form of a directory path, used to compare and log directories.
+///
+/// An empty path stays empty. Otherwise `.` components and repeated separators are removed, `name/..` is folded and
+/// a trailing separator is stripped (except for the root `/`).
+/// @param dir Directory path as given by the builder or the configuration file.
+/// @return The normalized directory path.
+std::string NormalizeDir(const std::string& dir) noexcept;
+
 }  // namespace score::kvs
 
 #endif  // SCORE_KVS_INTERNAL_KVS_HELPER_H

@@ -65,6 +65,13 @@ class KvsBuilder final
     /// @return Reference to this builder (for chaining).
     KvsBuilder& WorkingDir(const std::string& working_dir) noexcept;
 
+    /// @brief Specifies the directory from which the default values file is read.
+    /// @param default_storage_dir The directory path.
+    /// The default values file is only read from this directory, never written.
+    /// When this option is not used, or is set to "", the working directory is used.
+    /// @return Reference to this builder (for chaining).
+    KvsBuilder& DefaultStorageDir(const std::string& default_storage_dir) noexcept;
+
     /// @brief Specifies the maximum storage size for the KVS in bytes.
     /// @param max_storage_bytes The maximum allowed total storage size in bytes.
     /// The limit applies to the files of this KVS instance only, not to other instances.
