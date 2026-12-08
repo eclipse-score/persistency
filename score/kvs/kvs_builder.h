@@ -66,6 +66,8 @@ class KvsBuilder final
     KvsBuilder& WorkingDir(const std::string& working_dir) noexcept;
 
     /// @brief Specifies the directory from which the default values file is read.
+    /// @note comp_req__kvs__default_storage_dir
+    ///
     /// @param default_storage_dir The directory path.
     /// The default values file is only read from this directory, never written.
     /// When this option is not used, or is set to "", the working directory is used.

@@ -18,6 +18,7 @@
 #include "score/kvs/kvs.h"
 #include "score/kvs/kvs_builder.h"
 #include "score/kvs/kvs_config_general_test.h"
+#include "score/kvs/kvs_general_test.h"
 #include "score/kvs/kvs_value.h"
 
 #include <gtest/gtest.h>
@@ -368,4 +369,34 @@ TEST_F(kvs_config_builder, out_of_range_instance_id_is_reported_before_parsing)
     auto kvs{KvsBuilder{kMaxInstanceCount}.Build()};
     ASSERT_FALSE(kvs);
     EXPECT_EQ(CodeOf(kvs), ErrorCode::kInvalidInstanceId);
+}
+
+TEST_F(kvs_config_builder, file_default_storage_dir_overrides_builder_value)
+{
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__constraints_priority, comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "requirements-based");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty("Description",
+                   "Check default_storage_dir from the file overrides the builder value and the defaults file is read "
+                   "from the file directory.");
+    // comp_req__kvs__default_storage_dir: the file entry wins over the builder setter for the defaults directory.
+    const std::string code_dir{SubDir("code_dir")};
+    const std::string builder_defaults{SubDir("builder_defaults")};
+    const std::string file_defaults{SubDir("file_defaults")};
+    Store(file_defaults + "/kvs_" + std::to_string(kTestInstanceId) + "_default.json",
+          file_defaults + "/kvs_" + std::to_string(kTestInstanceId) + "_default.hash",
+          kDefaultJson);
+    SetConfigEnv(WriteConfig(TestInstanceDoc(R"("default_storage_dir": ")" + file_defaults + R"(")")));
+
+    // The defaults file exists only in the file directory: a required load fails if the builder value were used.
+    auto kvs{KvsBuilder{kTestInstanceId}
+                 .WorkingDir(code_dir)
+                 .DefaultStorageDir(builder_defaults)
+                 .Defaults(KvsDefaults::kRequired)
+                 .Build()};
+    ASSERT_TRUE(kvs);
+    auto value{kvs.value()->GetDefaultValue("default")};
+    ASSERT_TRUE(value);
+    EXPECT_EQ(std::get<int32_t>(value.value().GetValue()), 5);
+    EXPECT_TRUE(ListDir(builder_defaults).empty());
 }
