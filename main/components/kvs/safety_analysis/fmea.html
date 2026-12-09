@@ -490,7 +490,7 @@
                   
   <section id="kvs-fmea-failure-modes-and-effects-analysis">
 <h1>KVS FMEA (Failure Modes and Effects Analysis)<a class="headerlink" href="#kvs-fmea-failure-modes-and-effects-analysis" title="Link to this heading">#</a></h1>
-<div class="need_container docutils container" id="SNCB-5b70d5fb">
+<div class="need_container docutils container" id="SNCB-c22f32c4">
 <div class="pst-scrollable-table-container"><table class="need needs_grid_complex needs_layout_score needs_style_none needs_type_document table" id="doc__kvs_fmea">
 <tbody>
 <tr class="head row-odd"><td class="head_left" colspan="2"><div class="needs_head_left line-block">
@@ -498,7 +498,7 @@
 </div>
 </td>
 <td class="head_center" colspan="2"><div class="needs_head line-block">
-<div class="line"><span><span class="needs_status"><span class="needs_label">status: </span><span class="needs_data">valid</span></span></span></div>
+<div class="line"><span><span class="needs_status"><span class="needs_label">status: </span><span class="needs_data">invalid</span></span></span></div>
 <div class="line"><span><span class="needs_security"><span class="needs_label">security: </span><span class="needs_data">NO</span></span></span></div>
 <div class="line"><span><span class="needs_safety"><span class="needs_label">safety: </span><span class="needs_data">ASIL_B</span></span></span></div>
 </div>
@@ -511,7 +511,7 @@
 <tr class="meta row-even"><td class="meta" colspan="3"><div class="needs_meta_left line-block">
 <div class="line"><span><span><div class="line"><span class="needs_tags"><span class="needs_label">tags: </span><span class="needs_data_container"><span class="needs_data">Persistency KVS</span></span></span></div>
 <div class="line"><span class="needs_bazel_module"><span class="needs_label">bazel_module: </span><span class="needs_data">score_persistency</span></span></div>
-<div class="line"><span class="needs_version"><span class="needs_label">version: </span>1</span></div>
+<div class="line"><span class="needs_version"><span class="needs_label">version: </span>2</span></div>
 </span></span></div>
 <div class="line"><span><div class="line">realizes: <span class="realizes"><span><a class="external_link reference external" href="https://eclipse-score.github.io/process_description//main/process_areas/safety_analysis/safety_analysis_workproducts.html#wp__sw_component_fmea">wp__sw_component_fmea</a></span></span></div>
 </span></div>
@@ -589,7 +589,7 @@ The scope is defined in <a class="reference internal" href="../../../module/safe
 <tr class="row-even"><td><p>MF_01_07</p></td>
 <td><p>message is unintended sent</p></td>
 <td><p>no</p></td>
-<td><p>Storage is only written by flush, snapshots only changed on explicit call (<a class="reference internal" href="../requirements/requirements.html#comp_req__kvs__explicit_flush" title="comp_req__kvs__explicit_flush"><em class="xref need">Explicit Flush (comp_req__kvs__explicit_flush)</em></a>, <a class="reference internal" href="../requirements/requirements.html#comp_req__kvs__explicit_snapshot_operations" title="comp_req__kvs__explicit_snapshot_operations"><em class="xref need">Explicit Snapshot Operations (comp_req__kvs__explicit_snapshot_operations)</em></a>). Implementation: flush rotates the snapshots.</p></td>
+<td><p>Storage is only written by flush, snapshots only changed on explicit call (<a class="reference internal" href="../requirements/requirements.html#comp_req__kvs__explicit_flush" title="comp_req__kvs__explicit_flush"><em class="xref need">Explicit Flush (comp_req__kvs__explicit_flush)</em></a>, <a class="reference internal" href="../requirements/requirements.html#comp_req__kvs__explicit_snapshot_operations" title="comp_req__kvs__explicit_snapshot_operations"><em class="xref need">Explicit Snapshot Operations (comp_req__kvs__explicit_snapshot_operations)</em></a>). Implementation: flush writes only the current storage, snapshots are only created and removed by explicit <code class="docutils literal notranslate"><span class="pre">SnapshotCreate</span></code> and <code class="docutils literal notranslate"><span class="pre">SnapshotDelete</span></code> calls.</p></td>
 </tr>
 <tr class="row-odd"><td><p>CO_01_01</p></td>
 <td><p>minimum constraint boundary is violated</p></td>
@@ -637,7 +637,7 @@ The scope is defined in <a class="reference internal" href="../../../module/safe
 </section>
 <section id="fmea">
 <h2>FMEA<a class="headerlink" href="#fmea" title="Link to this heading">#</a></h2>
-<div class="need_container docutils container" id="SNCB-22fd8c3d">
+<div class="need_container docutils container" id="SNCB-54e9d83a">
 <div class="pst-scrollable-table-container"><table class="need needs_grid_complex needs_layout_score needs_style_none needs_type_comp_saf_fmea table" id="comp_saf_fmea__kvs__flush_interrupted">
 <tbody>
 <tr class="head row-odd"><td class="head_left" colspan="2"><div class="needs_head_left line-block">
@@ -662,7 +662,7 @@ The scope is defined in <a class="reference internal" href="../../../module/safe
 <div class="line"><span class="needs_fault_id"><span class="needs_label">fault_id: </span><span class="needs_data">MF_01_05</span></span></div>
 <div class="line"><span class="needs_safety_relevant"><span class="needs_label">safety_relevant: </span><span class="needs_data">yes</span></span></div>
 <div class="line"><span class="needs_sufficient"><span class="needs_label">sufficient: </span><span class="needs_data">yes</span></span></div>
-<div class="line"><span class="needs_version"><span class="needs_label">version: </span>1</span></div>
+<div class="line"><span class="needs_version"><span class="needs_label">version: </span>2</span></div>
 </span></span></div>
 <div class="line"><span><div class="line">mitigated_by: <span class="mitigated_by"><span><a class="reference internal" href="../requirements/requirements.html#comp_req__kvs__atomic_store" title="comp_saf_fmea__kvs__flush_interrupted">comp_req__kvs__atomic_store</a>, <a class="reference internal" href="../requirements/requirements.html#comp_req__kvs__corruption_detect_open" title="comp_saf_fmea__kvs__flush_interrupted">comp_req__kvs__corruption_detect_open</a>, <a class="reference internal" href="../requirements/requirements.html#comp_req__kvs__pers_data_csum" title="comp_saf_fmea__kvs__flush_interrupted">comp_req__kvs__pers_data_csum</a>, <a class="reference internal" href="../requirements/requirements.html#comp_req__kvs__recovery_snapshot_restore" title="comp_saf_fmea__kvs__flush_interrupted">comp_req__kvs__recovery_snapshot_restore</a>, <a class="reference internal" href="../requirements/requirements.html#comp_req__kvs__reset_resistant_write" title="comp_saf_fmea__kvs__flush_interrupted">comp_req__kvs__reset_resistant_write</a></span></span></div>
 <div class="line">violates: <span class="violates"><span><a class="reference internal" href="../architecture/component_architecture.html#comp_arc_sta__persistency_kvs__sv" title="comp_saf_fmea__kvs__flush_interrupted">comp_arc_sta__persistency_kvs__sv</a></span></span></div>
@@ -672,8 +672,10 @@ The scope is defined in <a class="reference internal" href="../../../module/safe
 <td class="meta" colspan="3"></td>
 </tr>
 <tr class="content row-odd"><td class="content" colspan="6"><p>The previous state is kept until the flush is complete; an incomplete flush is detected at the next open.</p>
-<p>Implementation: the previous state is only kept by the snapshot rotation, so with a maximum snapshot count of
-<code class="docutils literal notranslate"><span class="pre">0</span></code> <a class="reference internal" href="../requirements/requirements.html#comp_req__kvs__reset_resistant_write" title="comp_req__kvs__reset_resistant_write"><em class="xref need">Reset Resistant Write (comp_req__kvs__reset_resistant_write)</em></a> is not met.</p>
+<p>Implementation: the previous state is kept by writing to a temporary file and renaming it atomically over the
+storage file. The data and hash file are committed by two separate renames, so a reset between them is detected
+at the next open by the hash mismatch. Recovery to an older state is only possible from a snapshot the application
+created explicitly (<code class="docutils literal notranslate"><span class="pre">KvsBuilder::Snapshot(id)</span></code> or <code class="docutils literal notranslate"><span class="pre">SnapshotRestore</span></code>).</p>
 </td>
 </tr>
 <tr class="footer row-even"><td class="footer_left" colspan="2"><div class="needs_footer_left line-block">
@@ -690,7 +692,7 @@ The scope is defined in <a class="reference internal" href="../../../module/safe
 </table>
 </div>
 </div>
-<div class="need_container docutils container" id="SNCB-b0380817">
+<div class="need_container docutils container" id="SNCB-9f87e385">
 <div class="pst-scrollable-table-container"><table class="need needs_grid_complex needs_layout_score needs_style_none needs_type_comp_saf_fmea table" id="comp_saf_fmea__kvs__corrupt_on_open">
 <tbody>
 <tr class="head row-odd"><td class="head_left" colspan="2"><div class="needs_head_left line-block">
@@ -743,7 +745,7 @@ is opened with empty storage although the data file exists.</p>
 </table>
 </div>
 </div>
-<div class="need_container docutils container" id="SNCB-3d5abf87">
+<div class="need_container docutils container" id="SNCB-4a31e1ba">
 <div class="pst-scrollable-table-container"><table class="need needs_grid_complex needs_layout_score needs_style_none needs_type_comp_saf_fmea table" id="comp_saf_fmea__kvs__empty_storage_used">
 <tbody>
 <tr class="head row-odd"><td class="head_left" colspan="2"><div class="needs_head_left line-block">
@@ -793,7 +795,7 @@ is opened with empty storage although the data file exists.</p>
 </table>
 </div>
 </div>
-<div class="need_container docutils container" id="SNCB-b739404a">
+<div class="need_container docutils container" id="SNCB-247a04f0">
 <div class="pst-scrollable-table-container"><table class="need needs_grid_complex needs_layout_score needs_style_none needs_type_comp_saf_fmea table" id="comp_saf_fmea__kvs__default_corrupt">
 <tbody>
 <tr class="head row-odd"><td class="head_left" colspan="2"><div class="needs_head_left line-block">
@@ -843,7 +845,7 @@ is opened with empty storage although the data file exists.</p>
 </table>
 </div>
 </div>
-<div class="need_container docutils container" id="SNCB-086d3ef1">
+<div class="need_container docutils container" id="SNCB-0e0dc322">
 <div class="pst-scrollable-table-container"><table class="need needs_grid_complex needs_layout_score needs_style_none needs_type_comp_saf_fmea table" id="comp_saf_fmea__kvs__flush_skipped">
 <tbody>
 <tr class="head row-odd"><td class="head_left" colspan="2"><div class="needs_head_left line-block">
@@ -896,7 +898,7 @@ specified that every modifying operation marks the data as changed.</p>
 </table>
 </div>
 </div>
-<div class="need_container docutils container" id="SNCB-d4fd1fab">
+<div class="need_container docutils container" id="SNCB-429273a6">
 <div class="pst-scrollable-table-container"><table class="need needs_grid_complex needs_layout_score needs_style_none needs_type_comp_saf_fmea table" id="comp_saf_fmea__kvs__constraint_exceeded">
 <tbody>
 <tr class="head row-odd"><td class="head_left" colspan="2"><div class="needs_head_left line-block">
@@ -950,7 +952,7 @@ A snapshot above the configured maximum exceeds the configured storage.</p>
 </table>
 </div>
 </div>
-<div class="need_container docutils container" id="SNCB-b001b710">
+<div class="need_container docutils container" id="SNCB-1f23221e">
 <div class="pst-scrollable-table-container"><table class="need needs_grid_complex needs_layout_score needs_style_none needs_type_comp_saf_fmea table" id="comp_saf_fmea__kvs__constraint_cfg_wrong">
 <tbody>
 <tr class="head row-odd"><td class="head_left" colspan="2"><div class="needs_head_left line-block">
@@ -1001,7 +1003,7 @@ integrity or plausibility check of the file is specified.</p></td>
 </table>
 </div>
 </div>
-<div class="need_container docutils container" id="SNCB-4669aaf7">
+<div class="need_container docutils container" id="SNCB-619dcf2c">
 <div class="pst-scrollable-table-container"><table class="need needs_grid_complex needs_layout_score needs_style_none needs_type_comp_saf_fmea table" id="comp_saf_fmea__kvs__migration_wrong">
 <tbody>
 <tr class="head row-odd"><td class="head_left" colspan="2"><div class="needs_head_left line-block">
@@ -1054,7 +1056,7 @@ unsupported schema version is reported and that the original data is kept until 
 </table>
 </div>
 </div>
-<div class="need_container docutils container" id="SNCB-79304f46">
+<div class="need_container docutils container" id="SNCB-dfe84823">
 <div class="pst-scrollable-table-container"><table class="need needs_grid_complex needs_layout_score needs_style_none needs_type_comp_saf_fmea table" id="comp_saf_fmea__kvs__unflushed_lost">
 <tbody>
 <tr class="head row-odd"><td class="head_left" colspan="2"><div class="needs_head_left line-block">
@@ -1104,7 +1106,7 @@ unsupported schema version is reported and that the original data is kept until 
 </table>
 </div>
 </div>
-<div class="need_container docutils container" id="SNCB-7bd752b4">
+<div class="need_container docutils container" id="SNCB-60cc3c07">
 <div class="pst-scrollable-table-container"><table class="need needs_grid_complex needs_layout_score needs_style_none needs_type_comp_saf_fmea table" id="comp_saf_fmea__kvs__tool_wrong_output">
 <tbody>
 <tr class="head row-odd"><td class="head_left" colspan="2"><div class="needs_head_left line-block">
