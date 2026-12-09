@@ -327,6 +327,24 @@
       "signature": "SnapshotRestore : score::Result<void> (const SnapshotId &) noexcept"
     },
     {
+      "name": "SnapshotExist",
+      "qualified_name": "score::kvs::Kvs::SnapshotExist",
+      "kind": "method",
+      "signature": "SnapshotExist : score::Result<bool> (const SnapshotId &) const noexcept [[nodiscard]]"
+    },
+    {
+      "name": "SnapshotCreate",
+      "qualified_name": "score::kvs::Kvs::SnapshotCreate",
+      "kind": "method",
+      "signature": "SnapshotCreate : score::Result<void> (const SnapshotId &) noexcept"
+    },
+    {
+      "name": "SnapshotDelete",
+      "qualified_name": "score::kvs::Kvs::SnapshotDelete",
+      "kind": "method",
+      "signature": "SnapshotDelete : score::Result<void> (const SnapshotId &) noexcept"
+    },
+    {
       "name": "KvsFilePath",
       "qualified_name": "score::kvs::Kvs::KvsFilePath",
       "kind": "method",

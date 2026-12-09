@@ -32,32 +32,43 @@ alt kvs-available
         kvs --> actor: JSON-Generator-Error
     end
 
-    kvs -> kvs: Rotate snapshots
+    kvs -> kvs: Check storage quota (if configured)
 
-    alt snapshot-rotate-success
-        kvs --> kvs: Snapshots rotated
-    else snapshot-rotate-error
-        kvs --> actor: Physical-Storage-Failure
+    alt storage-quota-ok
+        kvs --> kvs: Projected size within the storage quota
+    else storage-quota-exceeded
+        kvs --> actor: Out-Of-Storage-Space
     end
 
-    kvs -> kvs: Create JSON data hash
+    note right of kvs: Only the current storage (slot 0) is written.\nSnapshots are not changed by the flush.
 
-    kvs -> fs: Write JSON data string to file
+    kvs -> fs: Write JSON data string to temporary file
 
     alt file-write
-        fs --> kvs: File successfully written
+        fs --> kvs: Temporary file successfully written
     else file-write-error
         fs --> kvs: Write error
         kvs --> actor: Physical-Storage-Failure
     end
 
-    kvs -> fs: Write JSON data hash to file
+    kvs -> kvs: Create JSON data hash
+
+    kvs -> fs: Write JSON data hash to temporary file
 
     alt file-hash-write
-        fs --> kvs: Hash file successfully written
-        kvs --> actor: Flush successful
+        fs --> kvs: Temporary hash file successfully written
     else file-hash-write-error
         fs --> kvs: Write error
+        kvs --> actor: Physical-Storage-Failure
+    end
+
+    kvs -> fs: Rename temporary files over data and hash file (atomic, one rename each)
+
+    alt file-rename
+        fs --> kvs: Files successfully renamed
+        kvs --> actor: Flush successful
+    else file-rename-error
+        fs --> kvs: Rename error
         kvs --> actor: Physical-Storage-Failure
     end
 else kvs-busy

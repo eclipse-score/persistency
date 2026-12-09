@@ -128,7 +128,12 @@ class MaxSnapshotsScenario(CommonScenario):
 )
 @pytest.mark.parametrize("snapshot_max_count", [0, 1, 3], scope="class")
 class TestSnapshotCountFirstFlush(MaxSnapshotsScenario):
-    """Verifies that a snapshot is only created after the first flush, and not before."""
+    """
+    Verifies that a snapshot is only created after the first flush, and not before.
+
+    Rust flush rotates the data into a snapshot, so the count rises with each flush. C++ flush creates no snapshot,
+    snapshots are created explicitly, so the count stays 0.
+    """
 
     @pytest.fixture(scope="class")
     def scenario_name(self) -> str:
@@ -147,6 +152,7 @@ class TestSnapshotCountFirstFlush(MaxSnapshotsScenario):
 
     def test_ok(
         self,
+        version: str,
         test_config: dict[str, Any],
         results: ScenarioResult,
         logs_info_level: LogContainer,
@@ -158,10 +164,10 @@ class TestSnapshotCountFirstFlush(MaxSnapshotsScenario):
         logs = logs_info_level.get_logs("snapshot_count")
         assert len(logs) == count + 1
         for i in range(count):
-            expected = min(i, snapshot_max_count)
+            expected = min(i, snapshot_max_count) if version == "rust" else 0
             assert logs[i].snapshot_count == expected
 
-        assert logs[-1].snapshot_count == min(count, snapshot_max_count)
+        assert logs[-1].snapshot_count == (min(count, snapshot_max_count) if version == "rust" else 0)
 
 
 @add_test_properties(
@@ -170,7 +176,10 @@ class TestSnapshotCountFirstFlush(MaxSnapshotsScenario):
     derivation_technique="requirements-analysis",
 )
 class TestSnapshotCountFull(TestSnapshotCountFirstFlush):
-    """ "Checks that the snapshot count increases with each flush, up to the maximum allowed count."""
+    """
+    Checks that the snapshot count of Rust increases with each flush, up to the maximum allowed count.
+    C++ count stays 0, see TestSnapshotCountFirstFlush.
+    """
 
     @pytest.fixture(scope="class")
     def test_config(self, temp_dir: Path, snapshot_max_count: int) -> dict[str, Any]:
@@ -576,7 +585,7 @@ class TestExplicitSnapshotOperations(CommonScenario):
         assert [step for step in changed_by if step != "flush"] == []
 
     def test_flush_changes_no_snapshot_file(
-        self, request: pytest.FixtureRequest, results: ScenarioResult, logs_info_level: LogContainer
+        self, version: str, request: pytest.FixtureRequest, results: ScenarioResult, logs_info_level: LogContainer
     ):
         """
         Checks that flush writes the current storage but adds, changes or removes no snapshot file.
@@ -588,8 +597,8 @@ class TestExplicitSnapshotOperations(CommonScenario):
         - Flush writes "kvs_1_0.json".
         - The snapshot files after flush are the same as before.
 
-        Known defect (eclipse-score/persistency#436): flush rotates the snapshot files.
-        Both implementations are strict xfail.
+        Known defect (eclipse-score/persistency#436): the Rust implementation rotates the snapshot files on flush.
+        Rust is strict xfail; C++ does not rotate and must pass.
         """
         assert results.return_code == ResultCode.SUCCESS, results.stderr
         logs = logs_info_level.get_logs("step")
@@ -600,7 +609,8 @@ class TestExplicitSnapshotOperations(CommonScenario):
         assert current_before != current_after, "precondition: flush wrote the storage"
         snapshots_before = snapshot_fingerprints(before.storage)
         snapshots_after = snapshot_fingerprints(after.storage)
-        request.applymarker(pytest.mark.xfail(strict=True, raises=AssertionError, reason=FLUSH_ROTATES_SNAPSHOTS))
+        if version == "rust":
+            request.applymarker(pytest.mark.xfail(strict=True, raises=AssertionError, reason=FLUSH_ROTATES_SNAPSHOTS))
         assert snapshots_after == snapshots_before, "flush changed the snapshot files"
 
     def test_other_calls_load_no_snapshot(self, version: str, results: ScenarioResult, logs_info_level: LogContainer):

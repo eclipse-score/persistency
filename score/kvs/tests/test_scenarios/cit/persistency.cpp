@@ -129,6 +129,7 @@ void Check(const std::string& operation, const score::Result<void>& result)
 ///
 /// The second flush overwrites and removes keys already in storage.
 /// The changes after it end with a snapshot restore, which replaces the in-memory data.
+/// Flush keeps no snapshot, so snapshot 1 is created explicitly after the first flush, with the state of that flush.
 /// Logs the files in the working directory with their fingerprints after each step.
 class ExplicitFlush final : public Scenario
 {
@@ -166,13 +167,15 @@ class ExplicitFlush final : public Scenario
             step("set", kvs->SetValue("removed", KvsValue{3}));
             step("flush", kvs->Flush());
 
+            // Snapshot 1 holds the state of the first flush. The in-memory data equals that state right now.
+            step("snapshot_create", kvs->SnapshotCreate(SnapshotId{1}));
+
             // Changes to stored keys, then the second flush: overwrite, remove.
             step("set", kvs->SetValue("overwritten", KvsValue{2}));
             step("remove", kvs->RemoveKey("removed"));
             step("flush", kvs->Flush());
 
             // Changes after the last flush, never flushed: overwrite, remove, reset, set, snapshot restore.
-            // Snapshot 1 holds the state of the first flush.
             step("set", kvs->SetValue("overwritten", KvsValue{20}));
             step("remove", kvs->RemoveKey("kept"));
             step("reset", kvs->Reset());
