@@ -19,7 +19,7 @@ KVS FMEA (Failure Modes and Effects Analysis)
 .. document:: KVS FMEA
    :id: doc__kvs_fmea
    :status: invalid
-   :version: 1
+   :version: 2
    :safety: ASIL_B
    :security: NO
    :realizes: wp__sw_component_fmea[version==1]
@@ -114,7 +114,7 @@ FMEA
     :mitigated_by: comp_req__kvs__reset_resistant_write, comp_req__kvs__atomic_store, comp_req__kvs__pers_data_csum, comp_req__kvs__corruption_detect_open, comp_req__kvs__recovery_snapshot_restore
     :sufficient: yes
     :status: valid
-    :version: 1
+    :version: 2
 
     The previous state is kept until the flush is complete; an incomplete flush is detected at the next open.
 
