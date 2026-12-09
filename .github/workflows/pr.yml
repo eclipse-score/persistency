@@ -71,6 +71,20 @@ jobs:
       contents: read
     uses: ./.github/workflows/sanitizers_linux.yml
 
+  # Report-only during the introductory period, so pr-mergeable doesn't need it.
+  # TODO: Add it to pr-mergeable after the introductory period.
+  api-surface:
+    name: C++ API surface
+    uses: eclipse-score/cicd-workflows/.github/workflows/bazel.yml@489563419332779cd76a5426bce9dff1035ad49f # main (2026-12-07)
+    permissions:
+      contents: read
+    with:
+      runner-labels: ${{ vars.runner_labels_ghub24_standard_x64 || '"ubuntu-24.04"' }}
+      bazel-configs: score-linux-x86_64
+      test-targets: //tools/api_surface:check
+      cache-key: api-surface
+      artifact-name: api-surface-testlogs-${{ github.run_attempt }}
+
   pr-mergeable:
     name: PR mergeable
     needs: [on-pr, gitlint, license-check, lint, build-linux, cargo, coverage, sanitizers]
