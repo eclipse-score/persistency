@@ -1,0 +1,6 @@
+{
+  "validation_summary": "Schema validation completed with 0 warning(s) in 0.624 seconds. Validated 4696 needs/s.",
+  "validated_needs_per_second": 4696,
+  "validated_needs_count": 2929,
+  "validation_warnings": {}
+}
