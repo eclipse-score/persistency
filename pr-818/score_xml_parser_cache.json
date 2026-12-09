@@ -10082,7 +10082,7 @@
   {
     "name": "TestExplicitFlush__test_storage_written_only_at_flush[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 207,
+    "line": 253,
     "need": "comp_req__kvs__explicit_flush",
     "verify_type": "fully",
     "result": "passed",
@@ -10094,7 +10094,7 @@
   {
     "name": "TestExplicitFlush__test_flushed_state_loaded_after_restart[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 251,
+    "line": 300,
     "need": "comp_req__kvs__explicit_flush",
     "verify_type": "fully",
     "result": "passed",
@@ -10106,7 +10106,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_data_files_are_json[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 297,
+    "line": 346,
     "need": "comp_req__kvs__value_serialize",
     "verify_type": "partially",
     "result": "passed",
@@ -10118,7 +10118,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_data_files_are_json[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 297,
+    "line": 346,
     "need": "comp_req__kvs__pers_data_csum",
     "verify_type": "fully",
     "result": "passed",
@@ -10130,7 +10130,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_data_files_are_json[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 297,
+    "line": 346,
     "need": "comp_req__kvs__pers_data_store_fmt",
     "verify_type": "fully",
     "result": "passed",
@@ -10142,7 +10142,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_hash_files_hold_checksum[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 344,
+    "line": 392,
     "need": "comp_req__kvs__value_serialize",
     "verify_type": "partially",
     "result": "passed",
@@ -10154,7 +10154,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_hash_files_hold_checksum[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 344,
+    "line": 392,
     "need": "comp_req__kvs__pers_data_csum",
     "verify_type": "fully",
     "result": "passed",
@@ -10166,7 +10166,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_hash_files_hold_checksum[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 344,
+    "line": 392,
     "need": "comp_req__kvs__pers_data_store_fmt",
     "verify_type": "fully",
     "result": "passed",
@@ -10178,7 +10178,7 @@
   {
     "name": "TestDataPersistedInFiles__test_data_loaded_from_files[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 396,
+    "line": 443,
     "need": "comp_req__kvs__pers_data_store_bnd",
     "verify_type": "partially",
     "result": "passed",
@@ -10190,7 +10190,7 @@
   {
     "name": "TestSchemaVersionField__test_schema_version_field[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 457,
+    "line": 510,
     "need": "comp_req__kvs__pers_data_version",
     "verify_type": "fully",
     "result": "skipped",
@@ -10202,7 +10202,7 @@
   {
     "name": "TestSchemaVersionField__test_schema_version_field[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 457,
+    "line": 510,
     "need": "comp_req__kvs__pers_data_schema",
     "verify_type": "fully",
     "result": "skipped",
@@ -10214,7 +10214,7 @@
   {
     "name": "TestStorageFilePermissions__test_storage_files_have_mode_640[0000-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 553,
+    "line": 607,
     "need": "comp_req__kvs__storage_file_permissions",
     "verify_type": "fully",
     "result": "passed",
@@ -10226,7 +10226,7 @@
   {
     "name": "TestStorageFilePermissions__test_storage_files_have_mode_640[0077-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 553,
+    "line": 607,
     "need": "comp_req__kvs__storage_file_permissions",
     "verify_type": "fully",
     "result": "passed",
@@ -10238,7 +10238,7 @@
   {
     "name": "TestStorageFilePermissions__test_storage_files_have_mode_640[0777-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 553,
+    "line": 607,
     "need": "comp_req__kvs__storage_file_permissions",
     "verify_type": "fully",
     "result": "passed",
@@ -10250,7 +10250,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_storage_files_unchanged[end-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 635,
+    "line": 690,
     "need": "comp_req__kvs__reset_resistant_write",
     "verify_type": "partially",
     "result": "skipped",
@@ -10262,7 +10262,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_storage_files_unchanged[end-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 635,
+    "line": 690,
     "need": "comp_req__kvs__atomic_store",
     "verify_type": "partially",
     "result": "skipped",
@@ -10274,7 +10274,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_values_loaded_after_restart[end-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 677,
+    "line": 734,
     "need": "comp_req__kvs__reset_resistant_write",
     "verify_type": "partially",
     "result": "skipped",
@@ -10286,7 +10286,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_values_loaded_after_restart[end-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 677,
+    "line": 734,
     "need": "comp_req__kvs__atomic_store",
     "verify_type": "partially",
     "result": "skipped",
@@ -10298,7 +10298,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_storage_files_unchanged[replace-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 635,
+    "line": 690,
     "need": "comp_req__kvs__reset_resistant_write",
     "verify_type": "partially",
     "result": "skipped",
@@ -10310,7 +10310,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_storage_files_unchanged[replace-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 635,
+    "line": 690,
     "need": "comp_req__kvs__atomic_store",
     "verify_type": "partially",
     "result": "skipped",
@@ -10322,7 +10322,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_values_loaded_after_restart[replace-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 677,
+    "line": 734,
     "need": "comp_req__kvs__reset_resistant_write",
     "verify_type": "partially",
     "result": "passed",
@@ -10334,7 +10334,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_values_loaded_after_restart[replace-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 677,
+    "line": 734,
     "need": "comp_req__kvs__atomic_store",
     "verify_type": "partially",
     "result": "passed",
@@ -10346,7 +10346,7 @@
   {
     "name": "TestSnapshotCountFirstFlush__test_ok[0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 148,
+    "line": 153,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10358,7 +10358,7 @@
   {
     "name": "TestSnapshotCountFirstFlush__test_ok[1-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 148,
+    "line": 153,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10370,7 +10370,7 @@
   {
     "name": "TestSnapshotCountFirstFlush__test_ok[3-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 148,
+    "line": 153,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10382,7 +10382,7 @@
   {
     "name": "TestSnapshotCountFull__test_ok[0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 148,
+    "line": 153,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10394,7 +10394,7 @@
   {
     "name": "TestSnapshotCountFull__test_ok[1-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 148,
+    "line": 153,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10406,7 +10406,7 @@
   {
     "name": "TestSnapshotCountFull__test_ok[3-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 148,
+    "line": 153,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10418,7 +10418,7 @@
   {
     "name": "TestSnapshotMaxCount__test_ok[0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 210,
+    "line": 219,
     "need": "comp_req__kvs__snapshot_max_num_cfg",
     "verify_type": "partially",
     "result": "passed",
@@ -10430,7 +10430,7 @@
   {
     "name": "TestSnapshotMaxCount__test_ok[1-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 210,
+    "line": 219,
     "need": "comp_req__kvs__snapshot_max_num_cfg",
     "verify_type": "partially",
     "result": "passed",
@@ -10442,7 +10442,7 @@
   {
     "name": "TestSnapshotMaxCount__test_ok[3-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 210,
+    "line": 219,
     "need": "comp_req__kvs__snapshot_max_num_cfg",
     "verify_type": "partially",
     "result": "passed",
@@ -10454,7 +10454,7 @@
   {
     "name": "TestSnapshotRestorePrevious__test_ok[3-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 249,
+    "line": 258,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10466,7 +10466,7 @@
   {
     "name": "TestSnapshotRestorePrevious__test_ok[3-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 249,
+    "line": 258,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10478,7 +10478,7 @@
   {
     "name": "TestSnapshotRestorePrevious__test_ok[3-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 249,
+    "line": 258,
     "need": "comp_req__kvs__snapshot_overwrite",
     "verify_type": "partially",
     "result": "passed",
@@ -10490,7 +10490,7 @@
   {
     "name": "TestSnapshotRestoreCurrent__test_error[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 285,
+    "line": 294,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10502,7 +10502,7 @@
   {
     "name": "TestSnapshotRestoreNonexistent__test_error[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 324,
+    "line": 333,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10514,7 +10514,7 @@
   {
     "name": "TestSnapshotRestoreNonexistent__test_error[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 324,
+    "line": 333,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10526,7 +10526,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10538,7 +10538,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -10550,7 +10550,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10562,7 +10562,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10574,7 +10574,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -10586,7 +10586,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10598,7 +10598,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[1-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10610,7 +10610,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[1-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -10622,7 +10622,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[1-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10634,7 +10634,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[1-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10646,7 +10646,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[1-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -10658,7 +10658,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[1-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10670,7 +10670,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[3-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10682,7 +10682,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[3-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -10694,7 +10694,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[3-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10706,7 +10706,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[3-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10718,7 +10718,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[3-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -10730,7 +10730,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[3-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10742,7 +10742,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[4-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10754,7 +10754,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[4-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -10766,7 +10766,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[4-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10778,7 +10778,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[4-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "skipped",
@@ -10790,7 +10790,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[4-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "skipped",
@@ -10802,7 +10802,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[4-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "skipped",
@@ -10814,7 +10814,7 @@
   {
     "name": "TestSnapshotPathsExist__test_ok[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 455,
+    "line": 464,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10826,7 +10826,7 @@
   {
     "name": "TestSnapshotPathsNonexistent__test_error[rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 492,
+    "line": 501,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10838,7 +10838,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_snapshot_files_change_only_at_flush[full-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 547,
+    "line": 556,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -10850,7 +10850,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_snapshot_files_change_only_at_flush[full-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 547,
+    "line": 556,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10862,7 +10862,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_flush_changes_no_snapshot_file[full-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 578,
+    "line": 587,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "skipped",
@@ -10874,7 +10874,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_flush_changes_no_snapshot_file[full-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 578,
+    "line": 587,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "skipped",
@@ -10886,7 +10886,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_other_calls_load_no_snapshot[full-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 606,
+    "line": 616,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -10898,7 +10898,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_other_calls_load_no_snapshot[full-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 606,
+    "line": 616,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10910,7 +10910,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_restore_loads_the_selected_snapshot[full-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 624,
+    "line": 634,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -10922,7 +10922,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_restore_loads_the_selected_snapshot[full-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 624,
+    "line": 634,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10934,7 +10934,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_snapshot_files_change_only_at_flush[current_only-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 547,
+    "line": 556,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -10946,7 +10946,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_snapshot_files_change_only_at_flush[current_only-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 547,
+    "line": 556,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -10958,7 +10958,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_flush_changes_no_snapshot_file[current_only-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 578,
+    "line": 587,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "skipped",
@@ -10970,7 +10970,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_flush_changes_no_snapshot_file[current_only-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 578,
+    "line": 587,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "skipped",
@@ -10982,7 +10982,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_other_calls_load_no_snapshot[current_only-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 606,
+    "line": 616,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -10994,7 +10994,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_other_calls_load_no_snapshot[current_only-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 606,
+    "line": 616,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -11006,7 +11006,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_restore_loads_the_selected_snapshot[current_only-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 624,
+    "line": 634,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -11018,7 +11018,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_restore_loads_the_selected_snapshot[current_only-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 624,
+    "line": 634,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -11030,7 +11030,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-optional-0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -11042,7 +11042,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-optional-0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__open_need_kvs_behavior",
     "verify_type": "partially",
     "result": "passed",
@@ -11054,7 +11054,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-required-101-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -11066,7 +11066,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-required-101-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__open_need_kvs_behavior",
     "verify_type": "partially",
     "result": "passed",
@@ -11078,7 +11078,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-ignored-0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -11090,7 +11090,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-ignored-0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__open_need_kvs_behavior",
     "verify_type": "partially",
     "result": "passed",
@@ -11102,7 +11102,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-required-101-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -11114,7 +11114,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-required-101-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__open_need_kvs_behavior",
     "verify_type": "partially",
     "result": "passed",
@@ -11126,7 +11126,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-optional-101-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -11138,7 +11138,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-optional-101-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__open_need_kvs_behavior",
     "verify_type": "partially",
     "result": "passed",
@@ -11150,7 +11150,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-ignored-0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -11162,7 +11162,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-ignored-0-rust]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__open_need_kvs_behavior",
     "verify_type": "partially",
     "result": "passed",
@@ -21146,7 +21146,7 @@
   {
     "name": "TestExplicitFlush__test_storage_written_only_at_flush[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 207,
+    "line": 253,
     "need": "comp_req__kvs__explicit_flush",
     "verify_type": "fully",
     "result": "passed",
@@ -21158,7 +21158,7 @@
   {
     "name": "TestExplicitFlush__test_flushed_state_loaded_after_restart[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 251,
+    "line": 300,
     "need": "comp_req__kvs__explicit_flush",
     "verify_type": "fully",
     "result": "passed",
@@ -21170,7 +21170,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_data_files_are_json[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 297,
+    "line": 346,
     "need": "comp_req__kvs__value_serialize",
     "verify_type": "partially",
     "result": "passed",
@@ -21182,7 +21182,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_data_files_are_json[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 297,
+    "line": 346,
     "need": "comp_req__kvs__pers_data_csum",
     "verify_type": "fully",
     "result": "passed",
@@ -21194,7 +21194,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_data_files_are_json[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 297,
+    "line": 346,
     "need": "comp_req__kvs__pers_data_store_fmt",
     "verify_type": "fully",
     "result": "passed",
@@ -21206,7 +21206,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_hash_files_hold_checksum[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 344,
+    "line": 392,
     "need": "comp_req__kvs__value_serialize",
     "verify_type": "partially",
     "result": "passed",
@@ -21218,7 +21218,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_hash_files_hold_checksum[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 344,
+    "line": 392,
     "need": "comp_req__kvs__pers_data_csum",
     "verify_type": "fully",
     "result": "passed",
@@ -21230,7 +21230,7 @@
   {
     "name": "TestStorageFilesFormatAndChecksum__test_hash_files_hold_checksum[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 344,
+    "line": 392,
     "need": "comp_req__kvs__pers_data_store_fmt",
     "verify_type": "fully",
     "result": "passed",
@@ -21242,7 +21242,7 @@
   {
     "name": "TestDataPersistedInFiles__test_data_loaded_from_files[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 396,
+    "line": 443,
     "need": "comp_req__kvs__pers_data_store_bnd",
     "verify_type": "partially",
     "result": "passed",
@@ -21254,7 +21254,7 @@
   {
     "name": "TestSchemaVersionField__test_schema_version_field[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 457,
+    "line": 510,
     "need": "comp_req__kvs__pers_data_version",
     "verify_type": "fully",
     "result": "skipped",
@@ -21266,7 +21266,7 @@
   {
     "name": "TestSchemaVersionField__test_schema_version_field[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 457,
+    "line": 510,
     "need": "comp_req__kvs__pers_data_schema",
     "verify_type": "fully",
     "result": "skipped",
@@ -21278,7 +21278,7 @@
   {
     "name": "TestStorageFilePermissions__test_storage_files_have_mode_640[0000-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 553,
+    "line": 607,
     "need": "comp_req__kvs__storage_file_permissions",
     "verify_type": "fully",
     "result": "passed",
@@ -21290,7 +21290,7 @@
   {
     "name": "TestStorageFilePermissions__test_storage_files_have_mode_640[0077-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 553,
+    "line": 607,
     "need": "comp_req__kvs__storage_file_permissions",
     "verify_type": "fully",
     "result": "passed",
@@ -21302,7 +21302,7 @@
   {
     "name": "TestStorageFilePermissions__test_storage_files_have_mode_640[0777-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 553,
+    "line": 607,
     "need": "comp_req__kvs__storage_file_permissions",
     "verify_type": "fully",
     "result": "passed",
@@ -21314,7 +21314,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_storage_files_unchanged[end-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 635,
+    "line": 690,
     "need": "comp_req__kvs__reset_resistant_write",
     "verify_type": "partially",
     "result": "passed",
@@ -21326,7 +21326,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_storage_files_unchanged[end-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 635,
+    "line": 690,
     "need": "comp_req__kvs__atomic_store",
     "verify_type": "partially",
     "result": "passed",
@@ -21338,7 +21338,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_values_loaded_after_restart[end-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 677,
+    "line": 734,
     "need": "comp_req__kvs__reset_resistant_write",
     "verify_type": "partially",
     "result": "passed",
@@ -21350,7 +21350,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_values_loaded_after_restart[end-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 677,
+    "line": 734,
     "need": "comp_req__kvs__atomic_store",
     "verify_type": "partially",
     "result": "passed",
@@ -21362,7 +21362,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_storage_files_unchanged[replace-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 635,
+    "line": 690,
     "need": "comp_req__kvs__reset_resistant_write",
     "verify_type": "partially",
     "result": "passed",
@@ -21374,7 +21374,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_storage_files_unchanged[replace-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 635,
+    "line": 690,
     "need": "comp_req__kvs__atomic_store",
     "verify_type": "partially",
     "result": "passed",
@@ -21386,7 +21386,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_values_loaded_after_restart[replace-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 677,
+    "line": 734,
     "need": "comp_req__kvs__reset_resistant_write",
     "verify_type": "partially",
     "result": "passed",
@@ -21398,7 +21398,7 @@
   {
     "name": "TestFailedFlushKeepsPersistedData__test_values_loaded_after_restart[replace-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_persistency.py",
-    "line": 677,
+    "line": 734,
     "need": "comp_req__kvs__atomic_store",
     "verify_type": "partially",
     "result": "passed",
@@ -21410,7 +21410,7 @@
   {
     "name": "TestSnapshotCountFirstFlush__test_ok[0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 148,
+    "line": 153,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21422,7 +21422,7 @@
   {
     "name": "TestSnapshotCountFirstFlush__test_ok[1-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 148,
+    "line": 153,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21434,7 +21434,7 @@
   {
     "name": "TestSnapshotCountFirstFlush__test_ok[3-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 148,
+    "line": 153,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21446,7 +21446,7 @@
   {
     "name": "TestSnapshotCountFull__test_ok[0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 148,
+    "line": 153,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21458,7 +21458,7 @@
   {
     "name": "TestSnapshotCountFull__test_ok[1-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 148,
+    "line": 153,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21470,7 +21470,7 @@
   {
     "name": "TestSnapshotCountFull__test_ok[3-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 148,
+    "line": 153,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21482,7 +21482,7 @@
   {
     "name": "TestSnapshotMaxCount__test_ok[0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 210,
+    "line": 219,
     "need": "comp_req__kvs__snapshot_max_num_cfg",
     "verify_type": "partially",
     "result": "passed",
@@ -21494,7 +21494,7 @@
   {
     "name": "TestSnapshotMaxCount__test_ok[1-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 210,
+    "line": 219,
     "need": "comp_req__kvs__snapshot_max_num_cfg",
     "verify_type": "partially",
     "result": "passed",
@@ -21506,7 +21506,7 @@
   {
     "name": "TestSnapshotMaxCount__test_ok[3-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 210,
+    "line": 219,
     "need": "comp_req__kvs__snapshot_max_num_cfg",
     "verify_type": "partially",
     "result": "passed",
@@ -21518,7 +21518,7 @@
   {
     "name": "TestSnapshotRestorePrevious__test_ok[3-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 249,
+    "line": 258,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21530,7 +21530,7 @@
   {
     "name": "TestSnapshotRestorePrevious__test_ok[3-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 249,
+    "line": 258,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21542,7 +21542,7 @@
   {
     "name": "TestSnapshotRestorePrevious__test_ok[3-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 249,
+    "line": 258,
     "need": "comp_req__kvs__snapshot_overwrite",
     "verify_type": "partially",
     "result": "passed",
@@ -21554,7 +21554,7 @@
   {
     "name": "TestSnapshotRestoreCurrent__test_error[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 285,
+    "line": 294,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21566,7 +21566,7 @@
   {
     "name": "TestSnapshotRestoreNonexistent__test_error[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 324,
+    "line": 333,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21578,7 +21578,7 @@
   {
     "name": "TestSnapshotRestoreNonexistent__test_error[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 324,
+    "line": 333,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21590,7 +21590,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21602,7 +21602,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -21614,7 +21614,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21626,7 +21626,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21638,7 +21638,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -21650,7 +21650,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21662,7 +21662,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[1-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21674,7 +21674,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[1-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -21686,7 +21686,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[1-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21698,7 +21698,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[1-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21710,7 +21710,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[1-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -21722,7 +21722,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[1-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21734,7 +21734,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[3-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21746,7 +21746,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[3-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -21758,7 +21758,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[3-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21770,7 +21770,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[3-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21782,7 +21782,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[3-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -21794,7 +21794,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[3-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21806,7 +21806,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[4-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21818,7 +21818,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[4-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -21830,7 +21830,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_in_range_restores_its_slot[4-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 376,
+    "line": 385,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21842,7 +21842,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[4-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_id_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21854,7 +21854,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[4-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_slot_index_vali",
     "verify_type": "partially",
     "result": "passed",
@@ -21866,7 +21866,7 @@
   {
     "name": "TestSnapshotRestoreBySlotIndex__test_index_out_of_range_is_rejected[4-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 397,
+    "line": 406,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21878,7 +21878,7 @@
   {
     "name": "TestSnapshotPathsExist__test_ok[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 455,
+    "line": 464,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21890,7 +21890,7 @@
   {
     "name": "TestSnapshotPathsNonexistent__test_error[cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 492,
+    "line": 501,
     "need": "comp_req__kvs__snapshot_create_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21902,7 +21902,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_snapshot_files_change_only_at_flush[full-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 547,
+    "line": 556,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -21914,7 +21914,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_snapshot_files_change_only_at_flush[full-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 547,
+    "line": 556,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21926,11 +21926,11 @@
   {
     "name": "TestExplicitSnapshotOperations__test_flush_changes_no_snapshot_file[full-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 578,
+    "line": 587,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
-    "result": "skipped",
-    "result_text": "Flush creates and deletes snapshots by rotating the snapshot files (eclipse-score/persistency#436)",
+    "result": "passed",
+    "result_text": "",
     "repo_name": "score_persistency",
     "hash": "",
     "url": ""
@@ -21938,11 +21938,11 @@
   {
     "name": "TestExplicitSnapshotOperations__test_flush_changes_no_snapshot_file[full-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 578,
+    "line": 587,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
-    "result": "skipped",
-    "result_text": "Flush creates and deletes snapshots by rotating the snapshot files (eclipse-score/persistency#436)",
+    "result": "passed",
+    "result_text": "",
     "repo_name": "score_persistency",
     "hash": "",
     "url": ""
@@ -21950,7 +21950,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_other_calls_load_no_snapshot[full-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 606,
+    "line": 616,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -21962,7 +21962,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_other_calls_load_no_snapshot[full-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 606,
+    "line": 616,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21974,7 +21974,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_restore_loads_the_selected_snapshot[full-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 624,
+    "line": 634,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -21986,7 +21986,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_restore_loads_the_selected_snapshot[full-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 624,
+    "line": 634,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -21998,7 +21998,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_snapshot_files_change_only_at_flush[current_only-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 547,
+    "line": 556,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -22010,7 +22010,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_snapshot_files_change_only_at_flush[current_only-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 547,
+    "line": 556,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -22022,11 +22022,11 @@
   {
     "name": "TestExplicitSnapshotOperations__test_flush_changes_no_snapshot_file[current_only-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 578,
+    "line": 587,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
-    "result": "skipped",
-    "result_text": "Flush creates and deletes snapshots by rotating the snapshot files (eclipse-score/persistency#436)",
+    "result": "passed",
+    "result_text": "",
     "repo_name": "score_persistency",
     "hash": "",
     "url": ""
@@ -22034,11 +22034,11 @@
   {
     "name": "TestExplicitSnapshotOperations__test_flush_changes_no_snapshot_file[current_only-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 578,
+    "line": 587,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
-    "result": "skipped",
-    "result_text": "Flush creates and deletes snapshots by rotating the snapshot files (eclipse-score/persistency#436)",
+    "result": "passed",
+    "result_text": "",
     "repo_name": "score_persistency",
     "hash": "",
     "url": ""
@@ -22046,7 +22046,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_other_calls_load_no_snapshot[current_only-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 606,
+    "line": 616,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -22058,7 +22058,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_other_calls_load_no_snapshot[current_only-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 606,
+    "line": 616,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -22070,7 +22070,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_restore_loads_the_selected_snapshot[current_only-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 624,
+    "line": 634,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -22082,7 +22082,7 @@
   {
     "name": "TestExplicitSnapshotOperations__test_restore_loads_the_selected_snapshot[current_only-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 624,
+    "line": 634,
     "need": "comp_req__kvs__snapshot_restore_api",
     "verify_type": "partially",
     "result": "passed",
@@ -22094,7 +22094,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-optional-0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -22106,7 +22106,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-optional-0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__open_need_kvs_behavior",
     "verify_type": "partially",
     "result": "passed",
@@ -22118,7 +22118,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-required-101-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -22130,7 +22130,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-required-101-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__open_need_kvs_behavior",
     "verify_type": "partially",
     "result": "passed",
@@ -22142,7 +22142,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-ignored-0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -22154,7 +22154,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[missing-ignored-0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__open_need_kvs_behavior",
     "verify_type": "partially",
     "result": "passed",
@@ -22166,7 +22166,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-required-101-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -22178,7 +22178,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-required-101-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__open_need_kvs_behavior",
     "verify_type": "partially",
     "result": "passed",
@@ -22190,7 +22190,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-optional-101-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -22202,7 +22202,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-optional-101-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__open_need_kvs_behavior",
     "verify_type": "partially",
     "result": "passed",
@@ -22214,7 +22214,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-ignored-0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__explicit_snapshot_operations",
     "verify_type": "partially",
     "result": "passed",
@@ -22226,7 +22226,7 @@
   {
     "name": "TestOpenLoadsNoSnapshot__test_open_loads_no_snapshot[damaged-ignored-0-cpp]",
     "file": "score/kvs/tests/test_cases/tests/test_cit_snapshots.py",
-    "line": 697,
+    "line": 707,
     "need": "comp_req__kvs__open_need_kvs_behavior",
     "verify_type": "partially",
     "result": "passed",
