@@ -14,6 +14,7 @@
 #include "score/kvs/internal/kvs_helper.h"
 
 #include "score/filesystem/path.h"
+#include "score/kvs/internal/kvs_constants.h"
 #include "score/utility.hpp"
 
 #include <algorithm>
@@ -503,6 +504,27 @@ bool HasUniqueKeys(const KvsValue& value) noexcept
     }
 }
 
+/*
+ * input:    params - open parameters with default storage directory, working directory and instance id.
+ * behavior: Builds "<directory>/kvs_<instance_id>_default", where `directory` is `default_storage_dir`, falling back
+ *           to `working_dir` if that is empty. Both may be empty, in which case the path is relative to the current
+ *           directory.
+ * output:   File prefix of the read-only defaults files; callers append ".json" / ".hash".
+ */
+score::filesystem::Path BuildDefaultFilenamePrefix(const KvsOpenParameters& params) noexcept
+{
+    const std::string& directory{params.default_storage_dir.empty() ? params.working_dir : params.default_storage_dir};
+    const score::filesystem::Path base_path{directory};
+    return base_path /
+           (std::string{kFilenamePrefix} + std::to_string(params.instance_id) + std::string{kDefaultSuffix});
+}
+
+/*
+ * input:    dir - directory path as given by the builder or the configuration file; may be empty.
+ * behavior: Removes one leading "./" and one trailing separator (the root "/" is kept). ".." is never folded.
+ *           An empty input stays empty; "." or "./" give ".".
+ * output:   The normalized directory path.
+ */
 std::string NormalizeDir(const std::string& dir) noexcept
 {
     if (dir.empty())
@@ -510,16 +532,27 @@ std::string NormalizeDir(const std::string& dir) noexcept
         return dir;
     }
 
-    std::string normalized{score::filesystem::Path{dir}.LexicallyNormal().Native()};
-    if (normalized.size() > 1U)
+    std::string result{dir};
+    if (result.compare(0U, 2U, "./") == 0)
     {
-        const char last{normalized.back()};
+        result = result.substr(2U);
+    }
+
+    if (result.size() > 1U)
+    {
+        const char last{result.back()};
         if (last == score::filesystem::Path::preferred_separator)
         {
-            normalized.pop_back();
+            result.pop_back();
         }
     }
-    return normalized;
+
+    if (result.empty())
+    {
+        result = ".";
+    }
+
+    return result;
 }
 
 }  // namespace score::kvs

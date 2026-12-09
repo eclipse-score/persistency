@@ -787,44 +787,117 @@ TEST(kvs_has_unique_keys, has_unique_keys_duplicate_nested_in_array)
 
 TEST(kvs_normalize_dir, empty_path_stays_empty)
 {
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "boundary-values");
+    RecordProperty("Description", "Check an empty directory path is not turned into the current directory.");
     // An empty path is a value of its own and is not turned into the current directory.
     EXPECT_EQ(NormalizeDir(""), "");
 }
 
 TEST(kvs_normalize_dir, current_directory_spellings_are_equal)
 {
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty("Description", "Check the spellings of the current directory are normalized to \".\".");
     EXPECT_EQ(NormalizeDir("."), ".");
     EXPECT_EQ(NormalizeDir("./"), ".");
-    EXPECT_EQ(NormalizeDir("a/.."), ".");
 }
 
 TEST(kvs_normalize_dir, relative_path_spellings_are_equal)
 {
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty("Description",
+                   "Check spellings of a relative directory differing only in \".\" or trailing '/' are equal.");
     EXPECT_EQ(NormalizeDir("data"), "data");
     EXPECT_EQ(NormalizeDir("data/"), "data");
     EXPECT_EQ(NormalizeDir("./data"), "data");
     EXPECT_EQ(NormalizeDir("./data/"), "data");
-    EXPECT_EQ(NormalizeDir("data//x/../"), "data");
 }
 
-TEST(kvs_normalize_dir, absolute_path_is_normalized)
+TEST(kvs_normalize_dir, equal_spellings_of_same_directory)
 {
-    EXPECT_EQ(NormalizeDir("/opt/app/./data/"), "/opt/app/data");
-    EXPECT_EQ(NormalizeDir("/opt//app/x/../data"), "/opt/app/data");
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty("Description", "Check dir, dir/, ./dir and ./dir/ all normalize to the same directory.");
+    EXPECT_EQ(NormalizeDir("dir"), "dir");
+    EXPECT_EQ(NormalizeDir("dir/"), "dir");
+    EXPECT_EQ(NormalizeDir("./dir"), "dir");
+    EXPECT_EQ(NormalizeDir("./dir/"), "dir");
+}
+
+TEST(kvs_normalize_dir, interior_separators_and_dot_are_kept)
+{
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty("Description", "Check repeated separators and interior \".\" components are not collapsed.");
+    EXPECT_EQ(NormalizeDir("a//b"), "a//b");
+    EXPECT_EQ(NormalizeDir("a/./b"), "a/./b");
+}
+
+TEST(kvs_normalize_dir, dot_dot_is_kept_verbatim)
+{
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty("Description",
+                   "Check \"..\" components are kept as written and only the trailing separator is removed.");
+    EXPECT_EQ(NormalizeDir("a/.."), "a/..");
+    EXPECT_EQ(NormalizeDir("data//x/../"), "data//x/..");
+}
+
+TEST(kvs_normalize_dir, dot_dot_is_not_folded_for_symlink_safety)
+{
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty("Description", "Check \"a/../b\" is not normalized to \"b\" because \"a\" may be a symlink.");
+    EXPECT_EQ(NormalizeDir("a/../b"), "a/../b");
+    EXPECT_NE(NormalizeDir("a/../b"), NormalizeDir("b"));
+}
+
+TEST(kvs_normalize_dir, absolute_path_drops_only_trailing_separator)
+{
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty(
+        "Description",
+        "Check absolute paths lose only one trailing separator; interior \".\" and repeated separators stay.");
+    EXPECT_EQ(NormalizeDir("/a/"), "/a");
+    EXPECT_EQ(NormalizeDir("/opt/app/./data/"), "/opt/app/./data");
+    EXPECT_EQ(NormalizeDir("/opt//app/x/../data"), "/opt//app/x/../data");
 }
 
 TEST(kvs_normalize_dir, root_keeps_its_separator)
 {
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "boundary-values");
+    RecordProperty("Description", "Check the root directory keeps its single separator.");
     EXPECT_EQ(NormalizeDir("/"), "/");
 }
 
 TEST(kvs_normalize_dir, leading_parent_reference_is_kept)
 {
-    // A relative path cannot move above its start lexically, so the leading ".." is kept.
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty("Description", "Check a leading \"..\" in a relative directory is kept.");
+    // A relative path is not lexically folded, so the leading ".." is kept.
     EXPECT_EQ(NormalizeDir("../data/"), "../data");
 }
 
 TEST(kvs_normalize_dir, empty_and_current_directory_differ)
 {
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "boundary-values");
+    RecordProperty("Description", "Check an empty directory path differs from the current directory.");
     EXPECT_NE(NormalizeDir(""), NormalizeDir("."));
 }

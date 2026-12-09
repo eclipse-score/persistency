@@ -31,8 +31,6 @@ namespace
 {
 
 /// @brief Compares the kvs open options.
-///
-/// Directories are compared in their lexically normalized form, so different spellings of the same path are equal.
 bool operator==(const KvsOpenParameters& v1, const KvsOpenParameters& v2) noexcept
 {
     return (v1.current_load_policy == v2.current_load_policy) && (v1.default_load_policy == v2.default_load_policy) &&
@@ -72,8 +70,8 @@ score::mw::log::LogStream& operator<<(score::mw::log::LogStream& stream, const K
     stream << "[snapshot_id=" << params.snapshot_id << "]";
     stream << "[current_load_policy=" << params.current_load_policy << "]";
     stream << "[default_load_policy=" << params.default_load_policy << "]";
-    stream << "[working_dir=" << NormalizeDir(params.working_dir) << "]";
-    stream << "[default_storage_dir=" << NormalizeDir(params.default_storage_dir) << "]";
+    stream << "[working_dir=" << params.working_dir << "]";
+    stream << "[default_storage_dir=" << params.default_storage_dir << "]";
     stream << "[storage_quota=" << (params.storage_quota ? std::to_string(*params.storage_quota) : "unlimited") << "]";
     stream << "[snapshot_count_limit=" << params.snapshot_count_limit << "]";
     return stream;
@@ -224,8 +222,8 @@ score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
     const score::filesystem::Path base_path{directory};
     const score::filesystem::Path filename_prefix{base_path /
                                                   (std::string{kFilenamePrefix} + std::to_string(params.instance_id))};
-    // The defaults file is read from the default storage directory, derived by the Kvs constructor.
-    const score::filesystem::Path& filename_default{kvs->default_filename_prefix_};
+    // The defaults file is read from the default storage directory.
+    const score::filesystem::Path filename_default{BuildDefaultFilenamePrefix(params)};
 
     score::Result<KvsMap> default_values{};
     // Load the default values if requested.

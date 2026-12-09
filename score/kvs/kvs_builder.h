@@ -109,7 +109,9 @@ class KvsBuilder final
     /// but is rejected as a mismatch unless it produces the same effective parameters as before.
     ///
     /// Builds for the same instance ID and effective parameters return the same object retained by the registry.
-    /// After `Unregister()`, a later build creates a new object.
+    /// An already-open instance is matched when its directories (`working_dir`, `default_storage_dir`) are equal
+    /// after removing redundant "." and "/" parts, without resolving "..". After `Unregister()`, a later build
+    /// creates a new object.
     ///
     /// @return The opened store on success, or an ErrorCode on failure:
     /// - `kFileNotFound` if `KVS_CONFIG_PATH` names a missing configuration file or directory.
