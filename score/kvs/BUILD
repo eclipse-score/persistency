@@ -57,7 +57,10 @@ cc_library(
         "@score_baselibs//score/filesystem",
         "@score_baselibs//score/json",
         "@score_baselibs//score/language/futurecpp",
-        "@score_baselibs//score/mw/log",
+        # dependency to define a backend used as fallback (could be extended by the using binary)
+        "@score_baselibs//score/mw/log:console",
+        # dependency for the API usage
+        "@score_baselibs//score/mw/log:frontend",
         "@score_baselibs//score/os:errno",
         "@score_baselibs//score/os:fcntl",
         "@score_baselibs//score/os:stat",
@@ -84,9 +87,12 @@ cc_test(
         "kvs_test.cpp",
         "kvs_value_test.cpp",
     ],
+    # Unit tests exercise implementation headers from :kvs.
+    tags = ["dwyu:ignore_private_headers_from_deps=False"],
     visibility = ["//:__pkg__"],
     deps = [
         ":kvs",
+        "@googletest//:gtest",
         "@googletest//:gtest_main",
         "@score_baselibs//score/filesystem",
         "@score_baselibs//score/json:mock",
@@ -96,6 +102,5 @@ cc_test(
         "@score_baselibs//score/os:stat",
         "@score_baselibs//score/os/mocklib:fcntl_mock",
         "@score_baselibs//score/os/mocklib:stat_mock",
-        "@score_baselibs//score/result",
     ],
 )
