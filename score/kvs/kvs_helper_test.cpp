@@ -901,3 +901,15 @@ TEST(kvs_normalize_dir, empty_and_current_directory_differ)
     RecordProperty("Description", "Check an empty directory path differs from the current directory.");
     EXPECT_NE(NormalizeDir(""), NormalizeDir("."));
 }
+
+TEST(kvs_normalize_dir, leading_dot_slash_with_extra_separators_is_relative)
+{
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty("Description", "Check separators right after a leading \"./\" do not make the path absolute.");
+    EXPECT_EQ(NormalizeDir(".//data"), "data");
+    EXPECT_EQ(NormalizeDir(".///data/"), "data");
+    EXPECT_EQ(NormalizeDir(".//"), ".");
+    EXPECT_EQ(NormalizeDir(".//data"), NormalizeDir("./data"));
+}

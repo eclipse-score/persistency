@@ -13,7 +13,6 @@
 
 #include "score/kvs/internal/kvs_helper.h"
 
-#include "score/filesystem/path.h"
 #include "score/kvs/internal/kvs_constants.h"
 #include "score/utility.hpp"
 
@@ -105,7 +104,8 @@ score::Result<KvsValue> NumberToKvsValue(const score::json::Any& value) noexcept
         {
             return score::MakeUnexpected(ErrorCode::kInvalidValueType);
         }
-        return KvsValue(*converted);
+        const T converted_value{*converted};
+        return KvsValue{converted_value};
     }
 }
 
@@ -521,8 +521,9 @@ score::filesystem::Path BuildDefaultFilenamePrefix(const KvsOpenParameters& para
 
 /*
  * input:    dir - directory path as given by the builder or the configuration file; may be empty.
- * behavior: Removes one leading "./" and one trailing separator (the root "/" is kept). ".." is never folded.
- *           An empty input stays empty; "." or "./" give ".".
+ * behavior: Strips a leading "./" and any further separators right after it (so ".//foo" and ".//" normalize like
+ *           "./foo" and "./"), plus one trailing separator (root "/" is kept). ".." is never folded. An empty input
+ *           stays empty; "." or "./" give ".".
  * output:   The normalized directory path.
  */
 std::string NormalizeDir(const std::string& dir) noexcept
@@ -536,6 +537,8 @@ std::string NormalizeDir(const std::string& dir) noexcept
     if (result.compare(0U, 2U, "./") == 0)
     {
         result = result.substr(2U);
+        const std::size_t first_name{result.find_first_not_of(score::filesystem::Path::preferred_separator)};
+        result = (first_name == std::string::npos) ? std::string{} : result.substr(first_name);
     }
 
     if (result.size() > 1U)

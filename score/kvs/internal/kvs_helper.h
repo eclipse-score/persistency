@@ -13,7 +13,7 @@
 #ifndef SCORE_KVS_INTERNAL_KVS_HELPER_H
 #define SCORE_KVS_INTERNAL_KVS_HELPER_H
 
-#include "score/filesystem/path.h"
+#include "score/filesystem/filesystem.h"
 #include "score/json/json_parser.h"
 #include "score/kvs/error.h"
 #include "score/kvs/kvs_types.h"
@@ -104,7 +104,9 @@ score::filesystem::Path BuildDefaultFilenamePrefix(const KvsOpenParameters& para
 
 /// @brief Returns the directory path without a leading "./" and without a trailing separator.
 ///
-/// `..` components are kept, so no path is resolved to a different directory (symlink safety).
+/// Separators immediately following a removed leading "./" are redundant repeats of that same prefix and are
+/// removed as well (e.g. ".//foo" and "./foo" normalize the same), so a relative path is never turned into an
+/// absolute one. `..` components are kept, so no path is resolved to a different directory (symlink safety).
 /// @param dir Directory path as given by the builder or the configuration file.
 /// @return The normalized directory path; "." if nothing remains.
 std::string NormalizeDir(const std::string& dir) noexcept;
