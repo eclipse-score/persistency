@@ -869,12 +869,15 @@ score::Result<size_t> Kvs::CalculatePotentialSize() const noexcept
 /*
  * input:    params - open parameters of the instance.
  * behavior: Stores the parameters, derives the file prefix "<working_dir>/kvs_<instance_id>" (working_dir "./" if
- *           empty) used by all slot file helpers, and creates the filesystem, JSON parser and JSON writer.
+ *           empty) used by all slot file helpers, derives the default-values file prefix
+ *           "<default_storage_dir>/kvs_<instance_id>_default" via BuildDefaultFilenamePrefix(), and creates the
+ *           filesystem, JSON parser and JSON writer.
  * output:   void (constructor).
  */
 Kvs::Kvs(const KvsOpenParameters& params) noexcept
     : params_{params},
       filename_prefix_{BuildFilenamePrefix(params)},
+      default_filename_prefix_{BuildDefaultFilenamePrefix(params)},
       filesystem_{
           std::make_unique<score::filesystem::Filesystem>(score::filesystem::FilesystemFactory{}.CreateInstance())},
       parser_{std::make_unique<score::json::JsonParser>()},
@@ -1103,11 +1106,10 @@ score::Result<size_t> Kvs::GetCurrentStorageSize() const noexcept
     size_t total_size{0U};
     const std::array<std::string_view, 2> file_extensions{kJsonSuffix, kHashSuffix};
 
-    // Add the size of the default files.
-    const std::string default_suffix{kDefaultSuffix};
+    // Add the size of the default files, located in the default storage directory.
     for (const std::string_view extension : file_extensions)
     {
-        const score::filesystem::Path file_path{filename_prefix_.Native() + default_suffix + std::string{extension}};
+        const score::filesystem::Path file_path{default_filename_prefix_.Native() + std::string{extension}};
         auto size_result{GetFileSize(file_path, *filesystem_->standard)};
         if (!size_result)
         {

@@ -398,6 +398,78 @@ TEST_F(kvs_config_parse, unreadable_file_is_kvs_file_read_error)
     ExpectTestInstanceLoadFails(ErrorCode::kKvsFileReadError);
 }
 
+TEST_F(kvs_config_parse, default_storage_dir_string_is_applied)
+{
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty("Description", "Check a string default_storage_dir is applied to the open parameters.");
+    // comp_req__kvs__default_storage_dir: the file entry may name the directory of the defaults file.
+    SetConfigEnv(WriteConfig(TestInstanceDoc(R"("default_storage_dir": "./defaults")")));
+    KvsOpenParameters params{BaseParams(kTestInstanceId)};
+
+    auto res{KvsConfigParserImpl{}.ParseConfigs(params)};
+    ASSERT_TRUE(res);
+    EXPECT_EQ(res.value(), ConfigEntryStatus::kApplied);
+    EXPECT_EQ(params.instance_id, kTestInstanceId);
+    EXPECT_EQ(params.default_storage_dir, "./defaults");
+    ExpectSameOptions(params, BaseParams(kTestInstanceId));
+}
+
+TEST_F(kvs_config_parse, default_storage_dir_empty_string_overrides_builder_value)
+{
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "boundary-values");
+    RecordProperty("Description", "Check an empty default_storage_dir is accepted and overrides the builder value.");
+    // comp_req__kvs__default_storage_dir: "" is valid and means the working directory, so it must reach the params.
+    SetConfigEnv(WriteConfig(TestInstanceDoc(R"("default_storage_dir": "")")));
+    KvsOpenParameters params{BaseParams(kTestInstanceId)};
+    params.default_storage_dir = "./builder_defaults/";
+
+    auto res{KvsConfigParserImpl{}.ParseConfigs(params)};
+    ASSERT_TRUE(res);
+    EXPECT_EQ(res.value(), ConfigEntryStatus::kApplied);
+    EXPECT_TRUE(params.default_storage_dir.empty());
+    ExpectSameOptions(params, BaseParams(kTestInstanceId));
+}
+
+TEST_F(kvs_config_parse, default_storage_dir_not_string_is_invalid_configuration)
+{
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "error-guessing");
+    RecordProperty("Description", "Check a non-string default_storage_dir is rejected with kInvalidConfiguration.");
+    // comp_req__kvs__default_storage_dir: only a string names a directory.
+    SetConfigEnv(WriteConfig(TestInstanceDoc(R"("default_storage_dir": 7)")));
+    KvsOpenParameters params{BaseParams(kTestInstanceId)};
+    params.default_storage_dir = "./builder_defaults/";
+
+    auto res{KvsConfigParserImpl{}.ParseConfigs(params)};
+    ASSERT_FALSE(res);
+    EXPECT_EQ(CodeOf(res), ErrorCode::kInvalidConfiguration);
+    EXPECT_EQ(params.default_storage_dir, "./builder_defaults/");
+    ExpectSameOptions(params, BaseParams(kTestInstanceId));
+}
+
+TEST_F(kvs_config_parse, absent_default_storage_dir_keeps_builder_value)
+{
+    RecordProperty("PartiallyVerifies", "comp_req__kvs__default_storage_dir");
+    RecordProperty("TestType", "interface-test");
+    RecordProperty("DerivationTechnique", "equivalence-classes");
+    RecordProperty("Description", "Check an entry without default_storage_dir keeps the builder value.");
+    // comp_req__kvs__default_storage_dir: the builder value stays when the file entry does not name a directory.
+    SetConfigEnv(WriteConfig(TestInstanceDoc()));
+    KvsOpenParameters params{BaseParams(kTestInstanceId)};
+    params.default_storage_dir = "./builder_defaults/";
+
+    auto res{KvsConfigParserImpl{}.ParseConfigs(params)};
+    ASSERT_TRUE(res);
+    EXPECT_EQ(res.value(), ConfigEntryStatus::kApplied);
+    EXPECT_EQ(params.default_storage_dir, "./builder_defaults/");
+    ExpectSameOptions(params, BaseParams(kTestInstanceId));
+}
+
 // Parsing: invalid documents and the error code each one is rejected with.
 
 namespace

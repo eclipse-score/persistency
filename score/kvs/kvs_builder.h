@@ -65,6 +65,15 @@ class KvsBuilder final
     /// @return Reference to this builder (for chaining).
     KvsBuilder& WorkingDir(const std::string& working_dir) noexcept;
 
+    /// @brief Specifies the directory from which the default values file is read.
+    /// @note comp_req__kvs__default_storage_dir
+    ///
+    /// @param default_storage_dir The directory path.
+    /// The default values file is only read from this directory, never written.
+    /// When this option is not used, or is set to "", the working directory is used.
+    /// @return Reference to this builder (for chaining).
+    KvsBuilder& DefaultStorageDir(const std::string& default_storage_dir) noexcept;
+
     /// @brief Specifies the maximum storage size for the KVS in bytes.
     /// @param max_storage_bytes The maximum allowed total storage size in bytes.
     /// The limit applies to the files of this KVS instance only, not to other instances.
@@ -100,7 +109,9 @@ class KvsBuilder final
     /// but is rejected as a mismatch unless it produces the same effective parameters as before.
     ///
     /// Builds for the same instance ID and effective parameters return the same object retained by the registry.
-    /// After `Unregister()`, a later build creates a new object.
+    /// An already-open instance is matched when its directories (`working_dir`, `default_storage_dir`) are equal
+    /// after removing redundant "." and "/" parts, without resolving "..". After `Unregister()`, a later build
+    /// creates a new object.
     ///
     /// @return The opened store on success, or an ErrorCode on failure:
     /// - `kFileNotFound` if `KVS_CONFIG_PATH` names a missing configuration file or directory.

@@ -207,6 +207,12 @@
       "signature": "constexpr kConfigKeyWorkingDir : const std::string_view"
     },
     {
+      "name": "kConfigKeyDefaultStorageDir",
+      "qualified_name": "score::kvs::kConfigKeyDefaultStorageDir",
+      "kind": "variable",
+      "signature": "constexpr kConfigKeyDefaultStorageDir : const std::string_view"
+    },
+    {
       "name": "kConfigKeyDefaultLoadPolicy",
       "qualified_name": "score::kvs::kConfigKeyDefaultLoadPolicy",
       "kind": "variable",
@@ -405,6 +411,12 @@
       "signature": "WorkingDir : KvsBuilder &(const std::string &) noexcept"
     },
     {
+      "name": "DefaultStorageDir",
+      "qualified_name": "score::kvs::KvsBuilder::DefaultStorageDir",
+      "kind": "method",
+      "signature": "DefaultStorageDir : KvsBuilder &(const std::string &) noexcept"
+    },
+    {
       "name": "MaxStorageBytes",
       "qualified_name": "score::kvs::KvsBuilder::MaxStorageBytes",
       "kind": "method",
@@ -595,6 +607,12 @@
       "qualified_name": "score::kvs::KvsOpenParameters::working_dir",
       "kind": "field",
       "signature": "working_dir"
+    },
+    {
+      "name": "default_storage_dir",
+      "qualified_name": "score::kvs::KvsOpenParameters::default_storage_dir",
+      "kind": "field",
+      "signature": "default_storage_dir"
     },
     {
       "name": "storage_quota",

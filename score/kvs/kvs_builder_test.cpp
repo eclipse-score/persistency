@@ -639,3 +639,123 @@ TEST(kvs_kvsbuilder, kvsbuilder_concurrent_build_shares_state)
 
     CleanupEnvironment();
 }
+
+namespace
+{
+/// @brief Path prefix of the defaults files of kInstance in `dir`, i.e. `<dir>kvs_<id>_default`.
+std::string DefaultsPrefix(const std::string& dir)
+{
+    return dir + "kvs_" + std::to_string(kInstance) + "_default";
+}
+}  // namespace
+
+// comp_req__kvs__default_storage_dir: the defaults file is read from default_storage_dir, storage stays in working_dir.
+TEST(kvs_kvsbuilder, kvsbuilder_default_storage_dir_reads_defaults_file)
+{
+    const std::string working_dir{"./default_storage_split_working/"};
+    const std::string defaults_dir{"./default_storage_split_defaults/"};
+    CleanupEnvironment(working_dir);
+    CleanupEnvironment(defaults_dir);
+    filesystem_test::CreateDirectories(working_dir);
+    filesystem_test::CreateDirectories(defaults_dir);
+    // The defaults file exists only in defaults_dir, so a required load succeeds only if that directory is read.
+    Store(DefaultsPrefix(defaults_dir) + ".json", DefaultsPrefix(defaults_dir) + ".hash", kDefaultJson);
+
+    auto kvs{KvsBuilder{kInstanceId}
+                 .WorkingDir(working_dir)
+                 .DefaultStorageDir(defaults_dir)
+                 .Defaults(KvsDefaults::kRequired)
+                 .KvsLoad(KvsLoad::kIgnored)
+                 .Build()};
+    ASSERT_TRUE(kvs);
+    auto default_value{kvs.value()->GetDefaultValue("default")};
+    ASSERT_TRUE(default_value);
+    EXPECT_EQ(std::get<int32_t>(default_value.value().GetValue()), 5);
+
+    // Storage is still written to the working directory.
+    ASSERT_TRUE(kvs.value()->SetValue("k", KvsValue(1)));
+    ASSERT_TRUE(kvs.value()->Flush());
+    EXPECT_TRUE(filesystem_test::Exists(working_dir + "kvs_" + std::to_string(kInstance) + "_0.json"));
+
+    CleanupEnvironment(working_dir);
+    CleanupEnvironment(defaults_dir);
+}
+
+// comp_req__kvs__default_storage_dir: without a directory, or with "", the defaults file is read from working_dir.
+TEST(kvs_kvsbuilder, kvsbuilder_default_storage_dir_falls_back_to_working_dir)
+{
+    const std::string working_dir{"./default_storage_fallback_working/"};
+    for (const bool explicit_empty : {false, true})
+    {
+        SCOPED_TRACE(explicit_empty ? "DefaultStorageDir(\"\")" : "DefaultStorageDir not called");
+        CleanupEnvironment(working_dir);
+        filesystem_test::CreateDirectories(working_dir);
+        Store(DefaultsPrefix(working_dir) + ".json", DefaultsPrefix(working_dir) + ".hash", kDefaultJson);
+
+        KvsBuilder builder{kInstanceId};
+        builder.WorkingDir(working_dir).Defaults(KvsDefaults::kRequired).KvsLoad(KvsLoad::kIgnored);
+        if (explicit_empty)
+        {
+            builder.DefaultStorageDir("");
+        }
+        auto kvs{builder.Build()};
+        ASSERT_TRUE(kvs);
+        auto default_value{kvs.value()->GetDefaultValue("default")};
+        ASSERT_TRUE(default_value);
+        EXPECT_EQ(std::get<int32_t>(default_value.value().GetValue()), 5);
+    }
+
+    CleanupEnvironment(working_dir);
+}
+
+// comp_req__kvs__default_storage_dir: a second build with a different default storage directory is rejected.
+TEST(kvs_kvsbuilder, kvsbuilder_mismatch_default_storage_dir)
+{
+    const std::string working_dir{"./default_storage_mismatch_working/"};
+    CleanupEnvironment(working_dir);
+
+    auto first{KvsBuilder{kInstanceId}
+                   .Defaults(KvsDefaults::kIgnored)
+                   .KvsLoad(KvsLoad::kIgnored)
+                   .WorkingDir(working_dir)
+                   .DefaultStorageDir("./default_storage_mismatch_a/")
+                   .Build()};
+    ASSERT_TRUE(first);
+
+    auto second{KvsBuilder{kInstanceId}
+                    .Defaults(KvsDefaults::kIgnored)
+                    .KvsLoad(KvsLoad::kIgnored)
+                    .WorkingDir(working_dir)
+                    .DefaultStorageDir("./default_storage_mismatch_b/")
+                    .Build()};
+    ASSERT_FALSE(second);
+    EXPECT_EQ(second.error(), ErrorCode::kInstanceParametersMismatch);
+
+    CleanupEnvironment(working_dir);
+}
+
+// comp_req__kvs__default_storage_dir: "dir" and "./dir/" name the same directory, so the second build reuses the entry.
+TEST(kvs_kvsbuilder, kvsbuilder_equivalent_default_storage_dir_matches_existing_entry)
+{
+    const std::string working_dir{"./default_storage_equiv_working/"};
+    CleanupEnvironment(working_dir);
+
+    auto first{KvsBuilder{kInstanceId}
+                   .Defaults(KvsDefaults::kIgnored)
+                   .KvsLoad(KvsLoad::kIgnored)
+                   .WorkingDir(working_dir)
+                   .DefaultStorageDir("default_storage_equiv_defaults")
+                   .Build()};
+    ASSERT_TRUE(first);
+
+    auto second{KvsBuilder{kInstanceId}
+                    .Defaults(KvsDefaults::kIgnored)
+                    .KvsLoad(KvsLoad::kIgnored)
+                    .WorkingDir(working_dir)
+                    .DefaultStorageDir("./default_storage_equiv_defaults/")
+                    .Build()};
+    ASSERT_TRUE(second);
+    EXPECT_EQ(second.value(), first.value());
+
+    CleanupEnvironment(working_dir);
+}

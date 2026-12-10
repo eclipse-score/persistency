@@ -13,8 +13,10 @@
 #ifndef SCORE_KVS_INTERNAL_KVS_HELPER_H
 #define SCORE_KVS_INTERNAL_KVS_HELPER_H
 
+#include "score/filesystem/filesystem.h"
 #include "score/json/json_parser.h"
 #include "score/kvs/error.h"
+#include "score/kvs/kvs_types.h"
 #include "score/kvs/kvs_value.h"
 #include <array>
 #include <cstddef>
@@ -92,6 +94,22 @@ score::Result<score::json::Any> KvsValueToAny(const KvsMap& map) noexcept;
 /// @param value The value to check.
 /// @return True if every object in the value has unique keys.
 bool HasUniqueKeys(const KvsValue& value) noexcept;
+
+/// @brief Builds the prefix of the read-only default values file, located in the default storage directory.
+/// @param params Open parameters with default storage directory, working directory and instance id.
+/// @return File prefix "<directory>/kvs_<instance_id>_default", where `directory` is `default_storage_dir`, falling
+///         back to `working_dir` if that is empty; both may be empty, in which case the path is relative to the
+///         current directory. Callers append ".json" / ".hash".
+score::filesystem::Path BuildDefaultFilenamePrefix(const KvsOpenParameters& params) noexcept;
+
+/// @brief Returns the directory path without a leading "./" and without a trailing separator.
+///
+/// Separators immediately following a removed leading "./" are redundant repeats of that same prefix and are
+/// removed as well (e.g. ".//foo" and "./foo" normalize the same), so a relative path is never turned into an
+/// absolute one. `..` components are kept, so no path is resolved to a different directory (symlink safety).
+/// @param dir Directory path as given by the builder or the configuration file.
+/// @return The normalized directory path; "." if nothing remains.
+std::string NormalizeDir(const std::string& dir) noexcept;
 
 }  // namespace score::kvs
 

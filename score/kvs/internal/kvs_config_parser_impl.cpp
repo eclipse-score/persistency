@@ -30,8 +30,9 @@ namespace
 {
 
 /// @brief Keys accepted inside a `key_value_storage_list` element.
-constexpr std::array<std::string_view, 6U> kAllowedEntryKeys{kConfigKeyInstanceId,
+constexpr std::array<std::string_view, 7U> kAllowedEntryKeys{kConfigKeyInstanceId,
                                                              kConfigKeyWorkingDir,
+                                                             kConfigKeyDefaultStorageDir,
                                                              kConfigKeyDefaultLoadPolicy,
                                                              kConfigKeyCurrentLoadPolicy,
                                                              kConfigKeySnapshotCountLimit,
@@ -187,6 +188,17 @@ score::Result<KvsOpenParameters> ParseConfigEntry(const score::json::Any& elemen
             return Fail(ErrorCode::kInvalidConfiguration, "working_dir must be a string");
         }
         params.working_dir = str_res->get();
+    }
+
+    const auto default_storage_dir_it{entry_obj.find(kConfigKeyDefaultStorageDir)};
+    if (default_storage_dir_it != entry_obj.end())
+    {
+        const auto str_res{default_storage_dir_it->second.As<std::string>()};
+        if (!str_res)
+        {
+            return Fail(ErrorCode::kInvalidConfiguration, "default_storage_dir must be a string");
+        }
+        params.default_storage_dir = str_res->get();
     }
 
     const auto need_defaults_res{ParseNeedRequired(entry_obj, kConfigKeyDefaultLoadPolicy)};

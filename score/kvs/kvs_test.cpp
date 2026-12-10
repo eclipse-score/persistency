@@ -3474,3 +3474,78 @@ TEST(kvs_kvsvalue, const_char_ptr_nullptr_precondition)
     const char* null_str{nullptr};
     EXPECT_DEATH(KvsValue{null_str}, "");
 }
+
+namespace
+{
+/// @brief Number of entries directly or indirectly below `dir`.
+std::size_t EntryCount(const std::string& dir)
+{
+    std::size_t count{0U};
+    for (const auto& entry : score::filesystem::RecursiveDirectoryIterator{score::filesystem::Path{dir}})
+    {
+        static_cast<void>(entry);
+        ++count;
+    }
+    return count;
+}
+}  // namespace
+
+// comp_req__kvs__default_storage_dir: the storage size estimate counts the defaults files of default_storage_dir.
+TEST(kvs_default_storage_dir, storage_size_counts_defaults_in_default_storage_dir)
+{
+    const std::string working_dir{"./default_storage_size_working/"};
+    const std::string defaults_dir{"./default_storage_size_defaults/"};
+    CleanupEnvironment(working_dir);
+    CleanupEnvironment(defaults_dir);
+    filesystem_test::CreateDirectories(working_dir);
+    filesystem_test::CreateDirectories(defaults_dir);
+
+    auto kvs{KvsBuilder{kInstanceId}.WorkingDir(working_dir).DefaultStorageDir(defaults_dir).Build()};
+    ASSERT_TRUE(kvs);
+    auto before{kvs.value()->CalculatePotentialSize()};
+    ASSERT_TRUE(before);
+
+    // Adding the defaults files to default_storage_dir grows the estimate by exactly their sizes.
+    const std::string defaults_json{defaults_dir + "kvs_" + std::to_string(kInstance) + "_default.json"};
+    const std::string defaults_hash{defaults_dir + "kvs_" + std::to_string(kInstance) + "_default.hash"};
+    Store(defaults_json, defaults_hash, kDefaultJson);
+    auto after{kvs.value()->CalculatePotentialSize()};
+    ASSERT_TRUE(after);
+    EXPECT_EQ(after.value() - before.value(),
+              filesystem_test::FileSize(defaults_json) + filesystem_test::FileSize(defaults_hash));
+
+    // Control: defaults files in working_dir are not part of the defaults and are not counted.
+    Store(working_dir + "kvs_" + std::to_string(kInstance) + "_default.json",
+          working_dir + "kvs_" + std::to_string(kInstance) + "_default.hash",
+          kDefaultJson);
+    auto control{kvs.value()->CalculatePotentialSize()};
+    ASSERT_TRUE(control);
+    EXPECT_EQ(control.value(), after.value());
+
+    CleanupEnvironment(working_dir);
+    CleanupEnvironment(defaults_dir);
+}
+
+// comp_req__kvs__default_storage_dir: Flush() only writes to the working directory, never to default_storage_dir.
+TEST(kvs_default_storage_dir, flush_writes_nothing_into_default_storage_dir)
+{
+    const std::string working_dir{"./default_storage_flush_working/"};
+    const std::string defaults_dir{"./default_storage_flush_defaults/"};
+    CleanupEnvironment(working_dir);
+    CleanupEnvironment(defaults_dir);
+    filesystem_test::CreateDirectories(defaults_dir);
+
+    auto kvs{KvsBuilder{kInstanceId}.WorkingDir(working_dir).DefaultStorageDir(defaults_dir).Build()};
+    ASSERT_TRUE(kvs);
+    // Two flushes, so that snapshot rotation runs as well.
+    ASSERT_TRUE(kvs.value()->SetValue("k", KvsValue(1)));
+    ASSERT_TRUE(kvs.value()->Flush());
+    ASSERT_TRUE(kvs.value()->SetValue("k", KvsValue(2)));
+    ASSERT_TRUE(kvs.value()->Flush());
+
+    EXPECT_TRUE(FileExists(working_dir + "kvs_" + std::to_string(kInstance) + "_0.json"));
+    EXPECT_EQ(EntryCount(defaults_dir), 0U);
+
+    CleanupEnvironment(working_dir);
+    CleanupEnvironment(defaults_dir);
+}
