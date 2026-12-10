@@ -11,10 +11,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-alias(
-    name = "test_scenarios",
-    testonly = True,
-    actual = "//score/kvs/tests/test_scenarios",
-    deprecation = "//score/kvs/tests/test_scenarios/cpp:test_scenarios has moved to //score/kvs/tests/test_scenarios.",
-    visibility = ["//visibility:public"],
+load("@depend_on_what_you_use//dwyu/cc:defs.bzl", "MAP_DIRECT_DEPS", "dwyu_make_cc_info_mapping")
+
+# Baselibs' public JSON target forwards the parser and writer headers.
+dwyu_make_cc_info_mapping(
+    name = "target_mapping",
+    mapping = {
+        "@score_baselibs//score/json": {MAP_DIRECT_DEPS: "all"},
+    },
 )

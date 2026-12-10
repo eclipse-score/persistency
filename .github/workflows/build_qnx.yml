@@ -51,7 +51,7 @@ jobs:
             test-targets: "//:cit_tests"
     # Fork PRs require approval in the workflow-approval environment (bazel.yml default).
     # Internal PRs run automatically.
-    uses: eclipse-score/cicd-workflows/.github/workflows/bazel.yml@d1e06cad88bb331bf52e026fc5b91ffd4ba758b0 # main (2026-11-27)
+    uses: eclipse-score/cicd-workflows/.github/workflows/bazel.yml@dbfe625e07e1025da313a182f1039c66997bf237 # main (2026-12-07)
     permissions:
       contents: read
     with:

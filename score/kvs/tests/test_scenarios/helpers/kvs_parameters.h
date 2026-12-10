@@ -36,6 +36,7 @@ struct KvsParameters
     std::optional<score::kvs::KvsLoad> kvs_load{};
     std::optional<std::string> dir{};
     std::optional<size_t> snapshot_max_count{};
+    std::optional<size_t> max_storage_bytes{};
 };
 
 #endif  // SCORE_KVS_TESTS_TEST_SCENARIOS_HELPERS_KVS_PARAMETERS_H

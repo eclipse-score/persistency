@@ -13,7 +13,6 @@
 #ifndef SCORE_KVS_KVS_VALUE_H
 #define SCORE_KVS_KVS_VALUE_H
 
-#include "score/kvs/deprecated_namespace.h"
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -109,19 +108,6 @@ class KvsValue final
         kArray = 13,
         /// KvsValue::Object
         kObject = 14,
-
-        // Deprecated enumerators.
-        // Each one is an alias of its k-prefixed replacement and is removed in a future release.
-        i32 [[deprecated("Use kI32 instead. This name is removed in a future release.")]] = kI32,
-        u32 [[deprecated("Use kU32 instead. This name is removed in a future release.")]] = kU32,
-        i64 [[deprecated("Use kI64 instead. This name is removed in a future release.")]] = kI64,
-        u64 [[deprecated("Use kU64 instead. This name is removed in a future release.")]] = kU64,
-        f64 [[deprecated("Use kF64 instead. This name is removed in a future release.")]] = kF64,
-        Boolean [[deprecated("Use kBoolean instead. This name is removed in a future release.")]] = kBoolean,
-        String [[deprecated("Use kString instead. This name is removed in a future release.")]] = kString,
-        Null [[deprecated("Use kNull instead. This name is removed in a future release.")]] = kNull,
-        Array [[deprecated("Use kArray instead. This name is removed in a future release.")]] = kArray,
-        Object [[deprecated("Use kObject instead. This name is removed in a future release.")]] = kObject,
     };
 
     /// @brief The Type enumerators must match the order of the variant alternatives.
@@ -233,23 +219,6 @@ class KvsValue final
     ValueVariant GetValue() && noexcept
     {
         return std::move(value_);
-    }
-
-    // Deprecated snake_case API.
-    // Each entry forwards to its PascalCase replacement and is removed in a future release.
-
-    /// @deprecated Use `GetType()` instead.
-    [[deprecated("Use GetType() instead. This name is removed in a future release.")]]
-    Type getType() const noexcept
-    {
-        return GetType();
-    }
-
-    /// @deprecated Use `GetValue()` instead.
-    [[deprecated("Use GetValue() instead. This name is removed in a future release.")]]
-    const ValueVariant& getValue() const noexcept
-    {
-        return GetValue();
     }
 
   private:

@@ -49,13 +49,6 @@ cc_library(
         "kvs_builder.h",
         "kvs_types.h",
         "kvs_value.h",
-        "deprecated_namespace.h",
-        # Deprecated forwarders to the headers above.
-        # They are kept for existing includes and warn when included.
-        "error.hpp",
-        "kvs.hpp",
-        "kvsbuilder.hpp",
-        "kvsvalue.hpp",
     ],
     visibility = [
         "//visibility:public",
@@ -64,7 +57,10 @@ cc_library(
         "@score_baselibs//score/filesystem",
         "@score_baselibs//score/json",
         "@score_baselibs//score/language/futurecpp",
-        "@score_baselibs//score/mw/log",
+        # dependency to define a backend used as fallback (could be extended by the using binary)
+        "@score_baselibs//score/mw/log:console",
+        # dependency for the API usage
+        "@score_baselibs//score/mw/log:frontend",
         "@score_baselibs//score/os:errno",
         "@score_baselibs//score/os:fcntl",
         "@score_baselibs//score/os:stat",
@@ -73,14 +69,6 @@ cc_library(
         "@score_baselibs//score/os:unistd",
         "@score_baselibs//score/result",
     ],
-)
-
-alias(
-    name = "kvs_cpp",
-    actual = "//score/kvs",
-    deprecation = "//score/kvs:kvs_cpp has moved to //score/kvs " +
-                  "Update your dependency to the //score/kvs label.",
-    visibility = ["//visibility:public"],
 )
 
 cc_test(
@@ -92,7 +80,6 @@ cc_test(
         "kvs_config_general_test.h",
         "kvs_config_parser_test.cpp",
         "kvs_config_test.cpp",
-        "kvs_deprecated_api_test.cpp",
         "kvs_error_test.cpp",
         "kvs_general_test.cpp",
         "kvs_general_test.h",
@@ -100,9 +87,12 @@ cc_test(
         "kvs_test.cpp",
         "kvs_value_test.cpp",
     ],
+    # Unit tests exercise implementation headers from :kvs.
+    tags = ["dwyu:ignore_private_headers_from_deps=False"],
     visibility = ["//:__pkg__"],
     deps = [
         ":kvs",
+        "@googletest//:gtest",
         "@googletest//:gtest_main",
         "@score_baselibs//score/filesystem",
         "@score_baselibs//score/json:mock",
@@ -112,7 +102,5 @@ cc_test(
         "@score_baselibs//score/os:stat",
         "@score_baselibs//score/os/mocklib:fcntl_mock",
         "@score_baselibs//score/os/mocklib:stat_mock",
-        "@score_baselibs//score/quality/compiler_warnings",
-        "@score_baselibs//score/result",
     ],
 )

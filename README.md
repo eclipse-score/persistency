@@ -77,11 +77,14 @@ bazel build --config=score-linux-x86_64 -- //...
 > Run the QNX unit tests with `run-under-qnx-x86_64` or `run-under-qnx-aarch64`.
 > These configs run the tests in a QEMU VM and need `qemu-system-x86_64` or `qemu-system-aarch64`.
 > The x86_64 VM uses KVM when it is available.
-> The old names `per-x86_64-linux`, `per-x86_64-qnx` and `per-arm64-qnx` still work as deprecated aliases.
 
 ### QNX SDK access
 
 Default SDP packages from version 8.0.5 onward additionally require a GitHub token for downloads; see [QNX package authentication](https://github.com/eclipse-score/bazel_cpp_toolchains/blob/v1.1.0/docs/consumers/qnx_authentication.md#private-github-release-assets) for access and token setup. A valid QNX license is still required.
+
+## C++ API stability
+
+See the [checker documentation](https://github.com/eclipse-score/tooling/tree/main/api_surface) for usage and baseline updates. Persistency's target is `//tools/api_surface:check`; use `--config=score-linux-x86_64`.
 
 ## Run
 
@@ -204,4 +207,12 @@ Run clang-tidy, Clippy and Ruff, as CI does in `.github/workflows/lint.yml`:
 
 ```bash
 bazel build --config=lint //...
+```
+
+## Development support
+
+[Depend on what you use (DWYU)](https://github.com/martis42/depend_on_what_you_use) checks C++ targets for missing direct and unused dependencies. It is optional and is not run in CI:
+
+```bash
+bazel build --config=score-linux-x86_64 --config=dwyu --keep_going //score/kvs/...
 ```

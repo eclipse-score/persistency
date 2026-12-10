@@ -61,6 +61,9 @@ interface IKvs <<interface>> {
     + SnapshotCount() : Result<size_t>
     + SnapshotMaxCount() : size_t
     + SnapshotRestore(snapshot_id : SnapshotId) : Result<void>
+    + SnapshotExist(snapshot_id : SnapshotId) : Result<bool>
+    + SnapshotCreate(snapshot_id : SnapshotId) : Result<void>
+    + SnapshotDelete(snapshot_id : SnapshotId) : Result<void>
     + GetStorageFileSize() : Result<size_t>
 }
 
@@ -118,6 +121,9 @@ class KvsMock  <<mock>> {
     + SnapshotCount() : Result<size_t>
     + SnapshotMaxCount() : size_t
     + SnapshotRestore(snapshot_id : SnapshotId) : Result<void>
+    + SnapshotExist(snapshot_id : SnapshotId) : Result<bool>
+    + SnapshotCreate(snapshot_id : SnapshotId) : Result<void>
+    + SnapshotDelete(snapshot_id : SnapshotId) : Result<void>
     + GetStorageFileSize() : Result<size_t>
 }
 
@@ -141,6 +147,9 @@ class Kvs <<implementation>> {
     + SnapshotCount() : Result<size_t>
     + SnapshotMaxCount() : size_t
     + SnapshotRestore(snapshot_id : SnapshotId) : Result<void>
+    + SnapshotExist(snapshot_id : SnapshotId) : Result<bool>
+    + SnapshotCreate(snapshot_id : SnapshotId) : Result<void>
+    + SnapshotDelete(snapshot_id : SnapshotId) : Result<void>
     + GetStorageFileSize() : Result<size_t>
 }
 

@@ -37,7 +37,7 @@ jobs:
       qnx-license: ${{ secrets.SCORE_QNX_LICENSE }}
       qnx-user: ${{ secrets.SCORE_QNX_USER }}
       qnx-password: ${{ secrets.SCORE_QNX_PASSWORD }}
-    uses: eclipse-score/cicd-workflows/.github/workflows/cache-maintenance.yml@d1e06cad88bb331bf52e026fc5b91ffd4ba758b0 # main (2026-11-27)
+    uses: eclipse-score/cicd-workflows/.github/workflows/cache-maintenance.yml@dbfe625e07e1025da313a182f1039c66997bf237 # main (2026-12-07)
     with:
       # Each line becomes one `bazel fetch` invocation.
       variants: |

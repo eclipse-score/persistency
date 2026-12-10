@@ -11,9 +11,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-alias(
-    name = "test_scenarios",
-    actual = "//score/kvs/rust_kvs/tests/test_scenarios",
-    deprecation = "//score/kvs/tests/test_scenarios/rust:test_scenarios has moved to //score/kvs/rust_kvs/tests/test_scenarios.",
-    visibility = ["//visibility:public"],
+load("@score_tooling//api_surface:api_surface.bzl", "api_surface_test")
+
+api_surface_test(
+    name = "check",
+    cc_toolchain = "@api_surface_llvm//:cc-clang-x86_64-linux",
+    check_docs = False,
+    lock_file = "kvs.lock.json",
+    tags = ["manual"],
+    target = "//score/kvs",
 )

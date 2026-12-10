@@ -45,13 +45,3 @@ py_library(
         "//score/kvs/tests:__subpackages__",
     ],
 )
-
-test_suite(
-    name = "cit",
-    deprecation = "//score/kvs/tests/test_cases:cit has moved to //:cit_tests.",
-    tests = [
-        "//score/kvs/rust_kvs/tests:cit_tests",
-        "//score/kvs/tests:cit_tests",
-    ],
-    visibility = ["//visibility:public"],
-)

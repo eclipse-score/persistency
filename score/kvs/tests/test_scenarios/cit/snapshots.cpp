@@ -57,6 +57,19 @@ Object GetObject(const std::string& data)
 
     return std::move(as_object_result.value().get());
 }
+
+/// @brief Creates snapshot 1 from the in-memory data, which equals the last flushed data.
+///
+/// Flush keeps no snapshots, so the scenarios create snapshot 1 explicitly. Calling this before the next set makes
+/// snapshot 1 hold the value of the flush before the last one, as the rotation of Rust does.
+void CreateSnapshotOfLastFlush(Kvs& kvs)
+{
+    auto create_result{kvs.SnapshotCreate(SnapshotId{1})};
+    if (!create_result)
+    {
+        throw std::runtime_error{"Failed to create snapshot 1"};
+    }
+}
 }  // namespace
 
 class SnapshotCount final : public Scenario
@@ -171,6 +184,11 @@ class SnapshotRestore final : public Scenario
             // Create snapshots.
             for (int32_t i{0}; i < count; ++i)
             {
+                if (i > 0)
+                {
+                    CreateSnapshotOfLastFlush(kvs);
+                }
+
                 auto set_result{kvs.SetValue("counter", KvsValue{i})};
                 if (!set_result)
                 {
@@ -286,6 +304,10 @@ class SnapshotPaths final : public Scenario
         {
             auto kvs_handle{KvsInstance(params)};
             auto& kvs{*kvs_handle};
+            if (i > 0)
+            {
+                CreateSnapshotOfLastFlush(kvs);
+            }
             auto set_result{kvs.SetValue("counter", KvsValue{i})};
             if (!set_result)
             {

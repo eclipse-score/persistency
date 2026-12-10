@@ -45,6 +45,9 @@ pub fn kvs_instance(kvs_parameters: KvsParameters) -> Result<Kvs, ErrorCode> {
         set_backend = true;
     }
 
+    // Rust has no storage size limit (#810), so "max_storage_bytes" is not applied.
+    let _ = kvs_parameters.max_storage_bytes;
+
     // Set backend, if backend parameters were provided.
     if set_backend {
         builder = builder.backend(Box::new(backend_builder.build()));

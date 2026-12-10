@@ -1653,145 +1653,6 @@ TEST(kvs_write_json_data, write_json_data_overrides_existing_file_permissions)
     CleanupEnvironment();
 }
 
-TEST(kvs_snapshot_rotate, snapshot_rotate_success)
-{
-    PrepareEnvironment();
-
-    auto result{KvsBuilder{kInstanceId}
-                    .Snapshot(kSnapshotId)
-                    .Defaults(KvsDefaults::kOptional)
-                    .KvsLoad(KvsLoad::kOptional)
-                    .WorkingDir(std::string(kDataDir))
-                    .Build()};
-    ASSERT_TRUE(result);
-
-    // Create test snapshot files, tagged with their index.
-    for (size_t i{0U}; i < kDefaultMaxSnapshots; i++)
-    {
-        PlantGeneration(i);
-        EXPECT_EQ(result.value()->SnapshotCount().value(), i + 1);
-    }
-    ASSERT_FALSE(filesystem_test::Exists(kInstancePrefix + "_" + std::to_string(kDefaultMaxSnapshots) + ".json"));
-    ASSERT_FALSE(filesystem_test::Exists(kInstancePrefix + "_" + std::to_string(kDefaultMaxSnapshots) + ".hash"));
-
-    // Flush() rotates the snapshots, then writes a new snapshot 0.
-    ASSERT_TRUE(result.value()->Flush());
-
-    // Every snapshot moved one ID up, so the last ID holds the previous last snapshot.
-    for (size_t i{0U}; i < kDefaultMaxSnapshots; i++)
-    {
-        SCOPED_TRACE(i);
-        EXPECT_EQ(GenerationJson(i + 1), GenerationTag(i));
-        EXPECT_EQ(GenerationHash(i + 1), "h" + std::to_string(i));
-    }
-
-    // Snapshot 0 holds the new data with a valid hash.
-    EXPECT_NE(GenerationJson(0), GenerationTag(0));
-    ResetRegistry();
-    auto reopened{KvsBuilder{kInstanceId}
-                      .Snapshot(kSnapshotId)
-                      .Defaults(KvsDefaults::kOptional)
-                      .KvsLoad(KvsLoad::kRequired)
-                      .WorkingDir(std::string(kDataDir))
-                      .Build()};
-    EXPECT_TRUE(reopened);
-
-    CleanupEnvironment();
-}
-
-TEST(kvs_snapshot_rotate, snapshot_rotate_max_snapshots)
-{
-    PrepareEnvironment();
-
-    auto result{KvsBuilder{kInstanceId}
-                    .Snapshot(kSnapshotId)
-                    .Defaults(KvsDefaults::kOptional)
-                    .KvsLoad(KvsLoad::kOptional)
-                    .WorkingDir(std::string(kDataDir))
-                    .Build()};
-    ASSERT_TRUE(result);
-
-    // Create test snapshot files, tagged with their index.
-    for (size_t i{0U}; i < kDefaultMaxSnapshots; i++)
-    {
-        PlantGeneration(i);
-        EXPECT_EQ(result.value()->SnapshotCount().value(), i + 1);
-    }
-    // Also fill the last ID, so that a rotation one step too far has a file to move.
-    PlantGeneration(kDefaultMaxSnapshots);
-
-    // Check if no ID higher than kDefaultMaxSnapshots exists.
-    ASSERT_TRUE(result.value()->Flush());
-    EXPECT_EQ(GenerationJson(kDefaultMaxSnapshots), GenerationTag(kDefaultMaxSnapshots - 1U));
-    EXPECT_FALSE(filesystem_test::Exists(kInstancePrefix + "_" + std::to_string(kDefaultMaxSnapshots + 1) + ".json"));
-    EXPECT_FALSE(filesystem_test::Exists(kInstancePrefix + "_" + std::to_string(kDefaultMaxSnapshots + 1) + ".hash"));
-
-    CleanupEnvironment();
-}
-
-TEST(kvs_snapshot_rotate, snapshot_rotate_failure_renaming_json)
-{
-    PrepareEnvironment();
-
-    auto result{KvsBuilder{kInstanceId}
-                    .Snapshot(kSnapshotId)
-                    .Defaults(KvsDefaults::kOptional)
-                    .KvsLoad(KvsLoad::kOptional)
-                    .WorkingDir(std::string(kDataDir))
-                    .Build()};
-    ASSERT_TRUE(result);
-
-    // Create test snapshot files, tagged with their index.
-    for (size_t i{0U}; i < kDefaultMaxSnapshots; i++)
-    {
-        PlantGeneration(i);
-        EXPECT_EQ(result.value()->SnapshotCount().value(), i + 1);
-    }
-
-    // Snapshot (JSON) renaming failed (create directories instead of JSON files to trigger a rename error).
-    ASSERT_TRUE(RealFilesystem().standard->CreateDirectory(
-        score::filesystem::Path{kInstancePrefix + "_" + std::to_string(kDefaultMaxSnapshots) + ".json"}));
-    auto flush_result{result.value()->Flush()};
-    ASSERT_FALSE(flush_result);
-    EXPECT_EQ(static_cast<ErrorCode>(*flush_result.error()), ErrorCode::kPhysicalStorageFailure);
-    // The rotation failed, so Flush() did not write a new snapshot 0.
-    EXPECT_EQ(GenerationJson(0), GenerationTag(0));
-
-    CleanupEnvironment();
-}
-
-TEST(kvs_snapshot_rotate, snapshot_rotate_failure_renaming_hash)
-{
-    PrepareEnvironment();
-
-    auto result{KvsBuilder{kInstanceId}
-                    .Snapshot(kSnapshotId)
-                    .Defaults(KvsDefaults::kOptional)
-                    .KvsLoad(KvsLoad::kOptional)
-                    .WorkingDir(std::string(kDataDir))
-                    .Build()};
-
-    ASSERT_TRUE(result);
-
-    // Create test snapshot files, tagged with their index.
-    for (size_t i{0U}; i < kDefaultMaxSnapshots; i++)
-    {
-        PlantGeneration(i);
-        EXPECT_EQ(result.value()->SnapshotCount().value(), i + 1);
-    }
-
-    // Hash renaming failed (create directories instead of JSON files to trigger a rename error).
-    ASSERT_TRUE(RealFilesystem().standard->CreateDirectory(
-        score::filesystem::Path{kInstancePrefix + "_" + std::to_string(kDefaultMaxSnapshots) + ".hash"}));
-    auto flush_result{result.value()->Flush()};
-    ASSERT_FALSE(flush_result);
-    EXPECT_EQ(static_cast<ErrorCode>(*flush_result.error()), ErrorCode::kPhysicalStorageFailure);
-    // The rotation failed, so Flush() did not write a new snapshot 0.
-    EXPECT_EQ(GenerationJson(0), GenerationTag(0));
-
-    CleanupEnvironment();
-}
-
 TEST(kvs_flush, flush_success_data)
 {
     PrepareEnvironment();
@@ -1837,13 +1698,9 @@ TEST(kvs_flush, flush_success_data)
     CleanupEnvironment();
 }
 
-TEST(kvs_flush, flush_success_snapshot_rotate)
+TEST(kvs_flush, flush_writes_only_slot_zero)
 {
     PrepareEnvironment();
-
-    // Test flush with valid data.
-    system(("rm -rf " + kKvsPrefix + ".json").c_str());
-    system(("rm -rf " + kKvsPrefix + ".hash").c_str());
 
     auto result{KvsBuilder{kInstanceId}
                     .Snapshot(kSnapshotId)
@@ -1852,17 +1709,25 @@ TEST(kvs_flush, flush_success_snapshot_rotate)
                     .WorkingDir(std::string(kDataDir))
                     .Build()};
     ASSERT_TRUE(result);
-    EXPECT_FALSE(filesystem_test::Exists(kInstancePrefix + "_1.json"));
-    EXPECT_FALSE(filesystem_test::Exists(kInstancePrefix + "_1.hash"));
 
-    // Initial flush -> snapshot ID 0.
-    score::cpp::ignore = result.value()->Flush();
+    // Snapshot slots 1 and 2 hold data that Flush() must leave untouched.
+    PlantGeneration(1U);
+    PlantGeneration(2U);
 
-    // Check if SnapshotRotate was triggered on second flush --> one snapshot should be available afterwards.
-    auto flush_result{result.value()->Flush()};
-    ASSERT_TRUE(flush_result);
-    EXPECT_TRUE(filesystem_test::Exists(kInstancePrefix + "_1.json"));
-    EXPECT_TRUE(filesystem_test::Exists(kInstancePrefix + "_1.hash"));
+    ASSERT_TRUE(result.value()->SetValue("key1", KvsValue(1)));
+    ASSERT_TRUE(result.value()->Flush());
+    ASSERT_TRUE(result.value()->SetValue("key2", KvsValue(2)));
+    ASSERT_TRUE(result.value()->Flush());
+
+    // Flush() writes only slot 0: no rotation and no new snapshot file.
+    EXPECT_EQ(GenerationJson(1U), GenerationTag(1U));
+    EXPECT_EQ(GenerationHash(1U), "h1");
+    EXPECT_EQ(GenerationJson(2U), GenerationTag(2U));
+    EXPECT_EQ(GenerationHash(2U), "h2");
+    EXPECT_FALSE(FileExists(score::filesystem::Path{kInstancePrefix + "_3.json"}));
+    EXPECT_FALSE(FileExists(score::filesystem::Path{kInstancePrefix + "_3.hash"}));
+    EXPECT_TRUE(FileExists(score::filesystem::Path{kKvsPrefix + ".json"}));
+    EXPECT_TRUE(FileExists(score::filesystem::Path{kKvsPrefix + ".hash"}));
 
     CleanupEnvironment();
 }
@@ -1894,7 +1759,7 @@ TEST(kvs_flush, flush_sets_file_permissions)
     CleanupEnvironment();
 }
 
-TEST(kvs_flush, flush_failure_rotate_snapshots)
+TEST(kvs_flush, flush_failure_unwritable_directory)
 {
     // Root ignores file permissions, so flush would succeed.
     if (geteuid() == 0)
@@ -1961,19 +1826,46 @@ TEST(kvs_snapshot_count, snapshot_count_success)
                     .Build()};
     ASSERT_TRUE(result);
 
-    // Create empty test snapshot files.
-    for (size_t i{0U}; i < kDefaultMaxSnapshots; i++)
-    {
-        std::ofstream(kInstancePrefix + "_" + std::to_string(i) + ".json") << "{}";
-        auto count{result.value()->SnapshotCount()};
-        EXPECT_TRUE(count);
-        EXPECT_EQ(count.value(), i + 1);
-    }
-    // Test maximum capacity.
-    std::ofstream(kInstancePrefix + "_" + std::to_string(kDefaultMaxSnapshots + 1) + ".json") << "{}";
+    // Slot 0 is the current storage, so it is not counted as a snapshot.
+    PlantGeneration(0U);
     auto count{result.value()->SnapshotCount()};
-    EXPECT_TRUE(count);
-    EXPECT_EQ(count.value(), kDefaultMaxSnapshots);
+    ASSERT_TRUE(count);
+    EXPECT_EQ(count.value(), 0U);
+
+    // Each occupied slot 1..N adds one snapshot.
+    for (size_t i{1U}; i <= kDefaultMaxSnapshots; i++)
+    {
+        PlantGeneration(i);
+        count = result.value()->SnapshotCount();
+        ASSERT_TRUE(count);
+        EXPECT_EQ(count.value(), i);
+    }
+
+    CleanupEnvironment();
+}
+
+// comp_req__kvs__snapshot_slot_index_vali: slot occupancy counts a slot only with both files present.
+TEST(kvs_snapshot_count, snapshot_count_gaps_and_partial_slots)
+{
+    PrepareEnvironment();
+
+    auto result{KvsBuilder{kInstanceId}
+                    .Snapshot(kSnapshotId)
+                    .Defaults(KvsDefaults::kOptional)
+                    .KvsLoad(KvsLoad::kOptional)
+                    .WorkingDir(std::string(kDataDir))
+                    .Build()};
+    ASSERT_TRUE(result);
+
+    // Slot 1 and slot 3 are occupied, slot 2 is a gap.
+    PlantGeneration(1U);
+    PlantGeneration(3U);
+    // Slot 2 has only a JSON file, which does not make the slot occupied.
+    std::ofstream(kInstancePrefix + "_2.json") << "{}";
+
+    auto count{result.value()->SnapshotCount()};
+    ASSERT_TRUE(count);
+    EXPECT_EQ(count.value(), 2U);
 
     CleanupEnvironment();
 }
@@ -2114,7 +2006,7 @@ TEST(kvs_snapshot_restore, snapshot_restore_failure_open_json)
     CleanupEnvironment();
 }
 
-TEST(kvs_snapshot_restore, snapshot_restore_failure_snapshot_count)
+TEST(kvs_snapshot_restore, snapshot_restore_failure_existence_check)
 {
     PrepareEnvironment();
 
@@ -2135,6 +2027,398 @@ TEST(kvs_snapshot_restore, snapshot_restore_failure_snapshot_count)
         ASSERT_FALSE(result);
         EXPECT_EQ(static_cast<ErrorCode>(*result.error()), ErrorCode::kPhysicalStorageFailure);
     }
+
+    CleanupEnvironment();
+}
+
+namespace
+{
+// Opens the default instance with the given snapshot range. The caller must have prepared the environment.
+score::Result<std::shared_ptr<Kvs>> OpenSnapshotKvs(const std::size_t snapshot_max_count = kDefaultMaxSnapshots)
+{
+    return KvsBuilder{kInstanceId}
+        .Snapshot(kSnapshotId)
+        .Defaults(KvsDefaults::kOptional)
+        .KvsLoad(KvsLoad::kOptional)
+        .WorkingDir(std::string(kDataDir))
+        .SnapshotMaxCount(snapshot_max_count)
+        .Build();
+}
+}  // namespace
+
+// comp_req__kvs__snapshot_slot_free_api: existence of a snapshot slot is reported for valid ids only.
+TEST(kvs_snapshot_exist, snapshot_exist_invalid_id)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+
+    auto zero{kvs.value()->SnapshotExist(SnapshotId(0))};
+    ASSERT_FALSE(zero);
+    EXPECT_EQ(static_cast<ErrorCode>(*zero.error()), ErrorCode::kInvalidSnapshotId);
+
+    auto beyond{kvs.value()->SnapshotExist(SnapshotId(kMaxSnapshotsUpperBound + 1U))};
+    ASSERT_FALSE(beyond);
+    EXPECT_EQ(static_cast<ErrorCode>(*beyond.error()), ErrorCode::kInvalidSnapshotId);
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_exist, snapshot_exist_free_slot_is_false)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+
+    auto exists{kvs.value()->SnapshotExist(SnapshotId(1))};
+    ASSERT_TRUE(exists);
+    EXPECT_FALSE(exists.value());
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_exist, snapshot_exist_occupied_slot_is_true)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    PlantGeneration(2U);
+
+    auto exists{kvs.value()->SnapshotExist(SnapshotId(2))};
+    ASSERT_TRUE(exists);
+    EXPECT_TRUE(exists.value());
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_exist, snapshot_exist_json_only_is_not_occupied)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    std::ofstream(kInstancePrefix + "_2.json") << "{}";
+
+    // A slot is occupied only when both json and hash exist.
+    auto exists{kvs.value()->SnapshotExist(SnapshotId(2))};
+    ASSERT_TRUE(exists);
+    EXPECT_FALSE(exists.value());
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_exist, snapshot_exist_failure_existence_check)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+
+    // stat() fails with an error other than ENOENT, so the existence check fails.
+    {
+        score::os::MockGuard<::testing::NiceMock<score::os::StatMock>> stat_mock;
+        EXPECT_CALL(*stat_mock, stat(::testing::_, ::testing::_, ::testing::_))
+            .WillOnce(::testing::Return(score::cpp::make_unexpected(score::os::Error::createFromErrno(EACCES))));
+        auto exists{kvs.value()->SnapshotExist(SnapshotId(1))};
+        ASSERT_FALSE(exists);
+        EXPECT_EQ(static_cast<ErrorCode>(*exists.error()), ErrorCode::kPhysicalStorageFailure);
+    }
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_exist, snapshot_exist_max_count_zero_is_invalid)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs(0U)};
+    ASSERT_TRUE(kvs);
+
+    auto exists{kvs.value()->SnapshotExist(SnapshotId(1))};
+    ASSERT_FALSE(exists);
+    EXPECT_EQ(static_cast<ErrorCode>(*exists.error()), ErrorCode::kInvalidSnapshotId);
+
+    CleanupEnvironment();
+}
+
+// comp_req__kvs__snapshot_create: a snapshot stores the in-memory state, including unflushed values.
+TEST(kvs_snapshot_create, snapshot_create_invalid_id)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+
+    auto zero{kvs.value()->SnapshotCreate(SnapshotId(0))};
+    ASSERT_FALSE(zero);
+    EXPECT_EQ(static_cast<ErrorCode>(*zero.error()), ErrorCode::kInvalidSnapshotId);
+
+    auto beyond{kvs.value()->SnapshotCreate(SnapshotId(kMaxSnapshotsUpperBound + 1U))};
+    ASSERT_FALSE(beyond);
+    EXPECT_EQ(static_cast<ErrorCode>(*beyond.error()), ErrorCode::kInvalidSnapshotId);
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_create, snapshot_create_writes_unflushed_values)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    ASSERT_TRUE(kvs.value()->SetValue("pending_key", KvsValue("pending_value")));
+
+    auto create_result{kvs.value()->SnapshotCreate(SnapshotId(1))};
+    ASSERT_TRUE(create_result);
+
+    EXPECT_TRUE(FileExists(score::filesystem::Path{kInstancePrefix + "_1.json"}));
+    EXPECT_TRUE(FileExists(score::filesystem::Path{kInstancePrefix + "_1.hash"}));
+    EXPECT_NE(GenerationJson(1U).find("pending_key"), std::string::npos);
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_create, snapshot_create_overwrites_existing_slot)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    PlantGeneration(1U);
+    ASSERT_TRUE(kvs.value()->SetValue("new_key", KvsValue(7)));
+
+    auto create_result{kvs.value()->SnapshotCreate(SnapshotId(1))};
+    ASSERT_TRUE(create_result);
+
+    EXPECT_NE(GenerationJson(1U), GenerationTag(1U));
+    EXPECT_NE(GenerationJson(1U).find("new_key"), std::string::npos);
+    EXPECT_NE(GenerationHash(1U), "h1");
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_create, snapshot_create_leaves_slot_zero_untouched)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    PlantGeneration(0U);
+    ASSERT_TRUE(kvs.value()->SetValue("new_key", KvsValue(7)));
+
+    auto create_result{kvs.value()->SnapshotCreate(SnapshotId(1))};
+    ASSERT_TRUE(create_result);
+
+    EXPECT_EQ(GenerationJson(0U), GenerationTag(0U));
+    EXPECT_EQ(GenerationHash(0U), "h0");
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_create, snapshot_create_quota_excludes_replaced_slot)
+{
+    PrepareEnvironment();
+    KvsBuilder builder{kInstanceId};
+    builder.WorkingDir(std::string(kDataDir));
+    builder.SnapshotMaxCount(1U);
+    builder.MaxStorageBytes(kTestMaxStorageBytes);
+    auto kvs{builder.Build()};
+    ASSERT_TRUE(kvs);
+    // Payload of about 580 bytes: one copy fits the limit, two copies do not.
+    ASSERT_TRUE(kvs.value()->SetValue("key", KvsValue(std::string(500U, 'x'))));
+
+    auto first_result{kvs.value()->SnapshotCreate(SnapshotId(1))};
+    ASSERT_TRUE(first_result);
+
+    // Overwriting slot 1 replaces its files, so the existing copy must not be counted twice.
+    auto second_result{kvs.value()->SnapshotCreate(SnapshotId(1))};
+    EXPECT_TRUE(second_result);
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_create, snapshot_create_failure_out_of_storage_space)
+{
+    PrepareEnvironment();
+    KvsBuilder builder{kInstanceId};
+    builder.WorkingDir(std::string(kDataDir));
+    builder.SnapshotMaxCount(1U);
+    builder.MaxStorageBytes(kTestMaxStorageBytes);
+    auto kvs{builder.Build()};
+    ASSERT_TRUE(kvs);
+    ASSERT_TRUE(kvs.value()->SetValue("key", KvsValue(std::string(1200U, 'x'))));
+
+    auto create_result{kvs.value()->SnapshotCreate(SnapshotId(1))};
+    ASSERT_FALSE(create_result);
+    EXPECT_EQ(static_cast<ErrorCode>(*create_result.error()), ErrorCode::kOutOfStorageSpace);
+    EXPECT_FALSE(FileExists(score::filesystem::Path{kInstancePrefix + "_1.json"}));
+
+    CleanupEnvironment();
+}
+
+// comp_req__kvs__snapshot_remove_api: deleting a snapshot removes its slot files.
+TEST(kvs_snapshot_delete, snapshot_delete_invalid_id)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+
+    auto zero{kvs.value()->SnapshotDelete(SnapshotId(0))};
+    ASSERT_FALSE(zero);
+    EXPECT_EQ(static_cast<ErrorCode>(*zero.error()), ErrorCode::kInvalidSnapshotId);
+
+    auto beyond{kvs.value()->SnapshotDelete(SnapshotId(kMaxSnapshotsUpperBound + 1U))};
+    ASSERT_FALSE(beyond);
+    EXPECT_EQ(static_cast<ErrorCode>(*beyond.error()), ErrorCode::kInvalidSnapshotId);
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_delete, snapshot_delete_free_slot_is_invalid)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+
+    auto delete_result{kvs.value()->SnapshotDelete(SnapshotId(1))};
+    ASSERT_FALSE(delete_result);
+    EXPECT_EQ(static_cast<ErrorCode>(*delete_result.error()), ErrorCode::kInvalidSnapshotId);
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_delete, snapshot_delete_removes_both_files_and_keeps_slot_zero)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    PlantGeneration(0U);
+    PlantGeneration(1U);
+
+    auto delete_result{kvs.value()->SnapshotDelete(SnapshotId(1))};
+    ASSERT_TRUE(delete_result);
+
+    EXPECT_FALSE(FileExists(score::filesystem::Path{kInstancePrefix + "_1.json"}));
+    EXPECT_FALSE(FileExists(score::filesystem::Path{kInstancePrefix + "_1.hash"}));
+    EXPECT_EQ(GenerationJson(0U), GenerationTag(0U));
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_delete, snapshot_delete_partial_slot_removes_leftover)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    // Only the json file exists, so the slot is partial and not occupied.
+    std::ofstream(kInstancePrefix + "_2.json") << "{}";
+
+    auto delete_result{kvs.value()->SnapshotDelete(SnapshotId(2))};
+    EXPECT_TRUE(delete_result);
+    EXPECT_FALSE(FileExists(score::filesystem::Path{kInstancePrefix + "_2.json"}));
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_delete, snapshot_delete_failure_unreadable_directory)
+{
+    // Root ignores file permissions, so the delete would succeed.
+    if (geteuid() == 0)
+    {
+        GTEST_SKIP() << "File permissions are not enforced for root.";
+    }
+
+    PrepareEnvironment();
+    std::string permissions_dir{kDataDir + "delete_permissions/"};
+    filesystem_test::CreateDirectories(permissions_dir);
+    std::ofstream(permissions_dir + "kvs_" + std::to_string(kInstance) + "_1.json") << "{}";
+    std::ofstream(permissions_dir + "kvs_" + std::to_string(kInstance) + "_1.hash") << "h1";
+    auto kvs{KvsBuilder{kInstanceId}
+                 .Snapshot(kSnapshotId)
+                 .Defaults(KvsDefaults::kOptional)
+                 .KvsLoad(KvsLoad::kOptional)
+                 .WorkingDir(std::string(permissions_dir))
+                 .Build()};
+    ASSERT_TRUE(kvs);
+
+    // Without read access the existence check of the slot fails before any file is removed.
+    filesystem_test::SetPermissions(permissions_dir, score::filesystem::Perms::kReadUser);
+    auto delete_result{kvs.value()->SnapshotDelete(SnapshotId(1))};
+    ASSERT_FALSE(delete_result);
+    EXPECT_EQ(static_cast<ErrorCode>(*delete_result.error()), ErrorCode::kPhysicalStorageFailure);
+
+    CleanupEnvironment();
+}
+
+// comp_req__kvs__snapshot_restore_api: restore loads a valid occupied slot into memory only.
+TEST(kvs_snapshot_restore, snapshot_restore_free_or_partial_slot_is_invalid)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    std::ofstream(kInstancePrefix + "_2.json") << "{}";
+
+    auto free_result{kvs.value()->SnapshotRestore(SnapshotId(1))};
+    ASSERT_FALSE(free_result);
+    EXPECT_EQ(static_cast<ErrorCode>(*free_result.error()), ErrorCode::kInvalidSnapshotId);
+
+    auto partial_result{kvs.value()->SnapshotRestore(SnapshotId(2))};
+    ASSERT_FALSE(partial_result);
+    EXPECT_EQ(static_cast<ErrorCode>(*partial_result.error()), ErrorCode::kInvalidSnapshotId);
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_restore, snapshot_restore_slot_after_gap)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    // Slot 1 is free, slot 2 holds valid data.
+    Store(kInstancePrefix + "_2.json", kInstancePrefix + "_2.hash", KvsFile(Entry("restored", 9)));
+
+    auto restore_result{kvs.value()->SnapshotRestore(SnapshotId(2))};
+    ASSERT_TRUE(restore_result);
+    auto value{kvs.value()->GetValue("restored")};
+    ASSERT_TRUE(value);
+    EXPECT_EQ(std::get<int32_t>(value.value().GetValue()), 9);
+
+    auto slot_one{kvs.value()->SnapshotExist(SnapshotId(1))};
+    ASSERT_TRUE(slot_one);
+    EXPECT_FALSE(slot_one.value());
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_restore, snapshot_restore_does_not_write_files)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    Store(kInstancePrefix + "_1.json", kInstancePrefix + "_1.hash", KvsFile(Entry("restored", 9)));
+    const std::string slot_zero_json_before{FileContent(score::filesystem::Path{kKvsPrefix + ".json"})};
+    const std::string slot_one_json_before{FileContent(score::filesystem::Path{kInstancePrefix + "_1.json"})};
+    const std::string slot_one_hash_before{FileContent(score::filesystem::Path{kInstancePrefix + "_1.hash"})};
+
+    ASSERT_TRUE(kvs.value()->SnapshotRestore(SnapshotId(1)));
+
+    EXPECT_EQ(FileContent(score::filesystem::Path{kInstancePrefix + "_1.json"}), slot_one_json_before);
+    EXPECT_EQ(FileContent(score::filesystem::Path{kInstancePrefix + "_1.hash"}), slot_one_hash_before);
+    EXPECT_EQ(FileContent(score::filesystem::Path{kKvsPrefix + ".json"}), slot_zero_json_before);
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_restore, snapshot_restore_failure_keeps_in_memory_values)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    ASSERT_TRUE(kvs.value()->SetValue("pending", KvsValue(1)));
+    Store(kInstancePrefix + "_1.json", kInstancePrefix + "_1.hash", KvsFile(Entry("restored", 9)));
+    // Corrupt the hash so the restore fails validation.
+    std::ofstream(kInstancePrefix + "_1.hash") << "0";
+
+    auto restore_result{kvs.value()->SnapshotRestore(SnapshotId(1))};
+    ASSERT_FALSE(restore_result);
+
+    // A failed restore must leave the in-memory values unchanged.
+    auto value{kvs.value()->GetValue("pending")};
+    ASSERT_TRUE(value);
+    EXPECT_EQ(std::get<int32_t>(value.value().GetValue()), 1);
 
     CleanupEnvironment();
 }
@@ -2267,6 +2551,45 @@ TEST(kvs_get_filename, get_hashname_failure)
         ASSERT_FALSE(result);
         EXPECT_EQ(static_cast<ErrorCode>(*result.error()), ErrorCode::kPhysicalStorageFailure);
     }
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_paths, get_kvs_filename_beyond_max_count)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    PlantGeneration(3U);
+    std::ofstream(kInstancePrefix + "_4.json") << "{}";
+
+    // Slots 0..N are addressable, slot N+1 is not, even when its file exists.
+    auto in_range{kvs.value()->KvsFilePath(SnapshotId(3))};
+    ASSERT_TRUE(in_range);
+    EXPECT_TRUE(FileExists(in_range.value()));
+
+    auto beyond{kvs.value()->KvsFilePath(SnapshotId(4))};
+    ASSERT_FALSE(beyond);
+    EXPECT_EQ(static_cast<ErrorCode>(*beyond.error()), ErrorCode::kInvalidSnapshotId);
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_snapshot_paths, get_hashname_beyond_max_count)
+{
+    PrepareEnvironment();
+    auto kvs{OpenSnapshotKvs()};
+    ASSERT_TRUE(kvs);
+    PlantGeneration(3U);
+    std::ofstream(kInstancePrefix + "_4.hash") << "h4";
+
+    auto in_range{kvs.value()->HashFilePath(SnapshotId(3))};
+    ASSERT_TRUE(in_range);
+    EXPECT_TRUE(FileExists(in_range.value()));
+
+    auto beyond{kvs.value()->HashFilePath(SnapshotId(4))};
+    ASSERT_FALSE(beyond);
+    EXPECT_EQ(static_cast<ErrorCode>(*beyond.error()), ErrorCode::kInvalidSnapshotId);
 
     CleanupEnvironment();
 }
@@ -2673,6 +2996,33 @@ TEST(kvs_max_storage_bytes, flush_fails_when_storage_limit_exceeded)
     CleanupEnvironment(test_dir);
 }
 
+TEST(kvs_check_size, flush_same_data_twice_does_not_double_count_slot_zero)
+{
+    // Slot 0 is replaced by each flush, so its existing files must not be counted in addition to the new ones.
+    const std::string test_dir{"./kvs_double_count_slot_zero_test/"};
+    CleanupEnvironment(test_dir);
+
+    KvsBuilder builder{InstanceId(3)};
+    builder.WorkingDir(std::string(test_dir));
+    builder.MaxStorageBytes(kTestMaxStorageBytes);
+    auto open_result{builder.Build()};
+    ASSERT_TRUE(open_result);
+    Kvs& kvs{*open_result.value()};
+
+    // About 530 bytes per copy: two copies would exceed the limit.
+    ASSERT_TRUE(kvs.SetValue("key", KvsValue(std::string(500U, 'x'))));
+    ASSERT_TRUE(kvs.Flush());
+
+    auto potential_size{kvs.CalculatePotentialSize()};
+    ASSERT_TRUE(potential_size);
+    EXPECT_LT(potential_size.value(), kTestMaxStorageBytes);
+
+    auto second_flush{kvs.Flush()};
+    EXPECT_TRUE(second_flush);
+
+    CleanupEnvironment(test_dir);
+}
+
 TEST(kvs_check_size, check_size_within_limit_succeeds)
 {
     const std::string test_dir{"./kvs_check_size_within_test/"};
@@ -2823,52 +3173,12 @@ TEST(kvs_snapshot_max_count, snapshot_max_count_configurable)
     }
 }
 
-TEST(kvs_snapshot_rotate, snapshot_rotate_respects_configured_max)
-{
-    PrepareEnvironment();
-
-    // Rotation must stop at the configured maximum.
-    // A configuration that is only reported but not enforced would leave this snapshot behind.
-    const std::size_t configured_max = 1U;
-    auto result{KvsBuilder{kInstanceId}
-                    .Snapshot(kSnapshotId)
-                    .Defaults(KvsDefaults::kOptional)
-                    .KvsLoad(KvsLoad::kOptional)
-                    .WorkingDir(std::string(kDataDir))
-                    .SnapshotMaxCount(configured_max)
-                    .Build()};
-    ASSERT_TRUE(result);
-
-    // Create test snapshot files up to the configured maximum.
-    // Tag them, so that the rotation can be followed by content and not only by existence.
-    for (std::size_t i{0U}; i <= configured_max; i++)
-    {
-        PlantGeneration(i);
-    }
-
-    ASSERT_TRUE(result.value()->Flush());
-
-    // Rotation happened: the previous snapshot 0 moved into the first snapshot slot.
-    // Flush() then wrote a new snapshot 0.
-    // Without this the test would also pass if nothing rotated.
-    EXPECT_EQ(GenerationJson(1), GenerationTag(0));
-    EXPECT_TRUE(FileExists(score::filesystem::Path{kInstancePrefix + "_0.json"}));
-    EXPECT_NE(GenerationJson(0), GenerationTag(0));
-
-    // No snapshot beyond the configured maximum may be created.
-    // If rotation used the compile-time default instead of the configured value, _1 would have been rotated into _2.
-    EXPECT_FALSE(filesystem_test::Exists(kInstancePrefix + "_" + std::to_string(configured_max + 1U) + ".json"));
-    EXPECT_FALSE(filesystem_test::Exists(kInstancePrefix + "_" + std::to_string(configured_max + 1U) + ".hash"));
-
-    CleanupEnvironment();
-}
-
 TEST(kvs_snapshot_count, snapshot_count_caps_at_configured_max)
 {
     PrepareEnvironment();
 
     // Counting must use the configured maximum as upper bound.
-    // Otherwise, the count could report snapshots that rotation is not allowed to maintain.
+    // Slots above the configured maximum are not part of the storage and must not be counted.
     const std::size_t configured_max = 1U;
     auto result{KvsBuilder{kInstanceId}
                     .Snapshot(kSnapshotId)
@@ -2879,9 +3189,10 @@ TEST(kvs_snapshot_count, snapshot_count_caps_at_configured_max)
                     .Build()};
     ASSERT_TRUE(result);
 
-    for (std::size_t i{0U}; i < kDefaultMaxSnapshots; i++)
+    // Occupy slots 1..kDefaultMaxSnapshots. Only slot 1 is within the configured maximum.
+    for (std::size_t i{1U}; i <= kDefaultMaxSnapshots; i++)
     {
-        std::ofstream(kInstancePrefix + "_" + std::to_string(i) + ".json") << "{}";
+        PlantGeneration(i);
     }
 
     auto count{result.value()->SnapshotCount()};
@@ -2984,7 +3295,7 @@ TEST(kvs_snapshot_max_count, snapshot_max_count_clamped_to_upper_bound)
 
     PrepareEnvironment();
 
-    // Rotation follows the clamped value: no snapshot beyond the upper bound is created.
+    // The configured maximum is clamped to the upper bound: slots beyond it are neither counted nor addressable.
     auto result{KvsBuilder{kInstanceId}
                     .Snapshot(kSnapshotId)
                     .Defaults(KvsDefaults::kOptional)
@@ -2993,24 +3304,24 @@ TEST(kvs_snapshot_max_count, snapshot_max_count_clamped_to_upper_bound)
                     .SnapshotMaxCount(100U)
                     .Build()};
     ASSERT_TRUE(result);
-    for (std::size_t i{0U}; i <= kMaxSnapshotsUpperBound; i++)
+    for (std::size_t i{1U}; i <= kMaxSnapshotsUpperBound + 1U; i++)
     {
-        std::ofstream(kInstancePrefix + "_" + std::to_string(i) + ".json") << "{}";
-        std::ofstream(kInstancePrefix + "_" + std::to_string(i) + ".hash") << "{}";
+        PlantGeneration(i);
     }
-    ASSERT_TRUE(result.value()->Flush());
-    EXPECT_FALSE(
-        filesystem_test::Exists(kInstancePrefix + "_" + std::to_string(kMaxSnapshotsUpperBound + 1U) + ".json"));
+    auto count{result.value()->SnapshotCount()};
+    ASSERT_TRUE(count);
+    EXPECT_EQ(count.value(), kMaxSnapshotsUpperBound);
+    auto exists{result.value()->SnapshotExist(SnapshotId(kMaxSnapshotsUpperBound + 1U))};
+    ASSERT_FALSE(exists);
+    EXPECT_EQ(static_cast<ErrorCode>(*exists.error()), ErrorCode::kInvalidSnapshotId);
 
     CleanupEnvironment();
 }
 
 TEST(kvs_max_storage_bytes, storage_size_counts_only_configured_snapshots)
 {
-    // The storage estimate must count only the snapshot files this instance keeps.
-    // With one snapshot configured, rotation is about to overwrite an existing _1 file.
-    // So it must not count against the limit.
-    // Counting the default number of snapshots instead of the configured one would reject this flush although it fits.
+    // The storage estimate counts slots 0..N, where N is the configured snapshot count.
+    // Slot N+1 is not a snapshot this instance keeps, so its large file must not count against the limit.
     const std::string test_dir{"./kvs_storage_configured_snapshots_test/"};
     CleanupEnvironment(test_dir);
 
@@ -3022,15 +3333,43 @@ TEST(kvs_max_storage_bytes, storage_size_counts_only_configured_snapshots)
     ASSERT_TRUE(open_result);
     Kvs& kvs{*open_result.value()};
 
-    // A large file in snapshot slot 1, which the next rotation overwrites.
+    // A large file in slot 2 = N+1, outside the configured snapshot range.
     filesystem_test::CreateDirectories(test_dir);
-    std::ofstream(test_dir + "kvs_" + std::to_string(kInstance) + "_1.json") << std::string(kTestMaxStorageBytes, 'x');
+    std::ofstream(test_dir + "kvs_" + std::to_string(kInstance) + "_2.json") << std::string(kTestMaxStorageBytes, 'x');
 
     auto set_result{kvs.SetValue("key", KvsValue("value"))};
     ASSERT_TRUE(set_result);
 
     auto flush_result{kvs.Flush()};
     EXPECT_TRUE(flush_result);
+
+    CleanupEnvironment(test_dir);
+}
+
+TEST(kvs_max_storage_bytes, storage_size_counts_configured_snapshot_slot)
+{
+    // Slot 1 is within the configured range (N = 1), so its large json and hash count against the limit.
+    const std::string test_dir{"./kvs_storage_configured_slot_test/"};
+    CleanupEnvironment(test_dir);
+
+    KvsBuilder builder{kInstanceId};
+    builder.WorkingDir(std::string(test_dir));
+    builder.SnapshotMaxCount(1U);
+    builder.MaxStorageBytes(kTestMaxStorageBytes);
+    auto open_result{builder.Build()};
+    ASSERT_TRUE(open_result);
+    Kvs& kvs{*open_result.value()};
+
+    filesystem_test::CreateDirectories(test_dir);
+    std::ofstream(test_dir + "kvs_" + std::to_string(kInstance) + "_1.json") << std::string(kTestMaxStorageBytes, 'x');
+    std::ofstream(test_dir + "kvs_" + std::to_string(kInstance) + "_1.hash") << "h1";
+
+    auto set_result{kvs.SetValue("key", KvsValue("value"))};
+    ASSERT_TRUE(set_result);
+
+    auto flush_result{kvs.Flush()};
+    ASSERT_FALSE(flush_result);
+    EXPECT_EQ(static_cast<ErrorCode>(*flush_result.error()), ErrorCode::kOutOfStorageSpace);
 
     CleanupEnvironment(test_dir);
 }

@@ -129,6 +129,7 @@ void Check(const std::string& operation, const score::Result<void>& result)
 ///
 /// The second flush overwrites and removes keys already in storage.
 /// The changes after it end with a snapshot restore, which replaces the in-memory data.
+/// Flush keeps no snapshot, so snapshot 1 is created explicitly after the first flush, with the state of that flush.
 /// Logs the files in the working directory with their fingerprints after each step.
 class ExplicitFlush final : public Scenario
 {
@@ -166,13 +167,15 @@ class ExplicitFlush final : public Scenario
             step("set", kvs->SetValue("removed", KvsValue{3}));
             step("flush", kvs->Flush());
 
+            // Snapshot 1 holds the state of the first flush. The in-memory data equals that state right now.
+            step("snapshot_create", kvs->SnapshotCreate(SnapshotId{1}));
+
             // Changes to stored keys, then the second flush: overwrite, remove.
             step("set", kvs->SetValue("overwritten", KvsValue{2}));
             step("remove", kvs->RemoveKey("removed"));
             step("flush", kvs->Flush());
 
             // Changes after the last flush, never flushed: overwrite, remove, reset, set, snapshot restore.
-            // Snapshot 1 holds the state of the first flush.
             step("set", kvs->SetValue("overwritten", KvsValue{20}));
             step("remove", kvs->RemoveKey("kept"));
             step("reset", kvs->Reset());
@@ -182,6 +185,79 @@ class ExplicitFlush final : public Scenario
 
         // The KVS object is destroyed: a file written now was written by the destructor.
         step("drop", {});
+    }
+};
+
+/// @brief Runs KVS calls on storage that may already have snapshots.
+///
+/// The calls are open, set, remove, reset, discard, set, restore 4, count, restore 1, set, flush and drop.
+/// Before open and after each call, logs the fingerprints of the files in the working directory.
+/// Also logs "result" ("ok" or "error") and the I32 value of key "slot", or "absent", or "none" without a KVS.
+/// A failed call does not stop the scenario.
+class ExplicitSnapshotOperations final : public Scenario
+{
+  public:
+    ~ExplicitSnapshotOperations() final = default;
+
+    std::string name() const final
+    {
+        return "explicit_snapshot_operations";
+    }
+
+    void run(const std::string& input) const final
+    {
+        const auto params{KvsParameters::FromJson(input)};
+        const auto dir{params.dir.value()};
+
+        // Logs the result of the step, the files and the value of "slot".
+        const auto step{[&dir](const std::string& name, const score::Result<void>& result, const Kvs* kvs) {
+            std::string slot{"none"};
+            if (kvs != nullptr)
+            {
+                const auto exists{kvs->KeyExists("slot")};
+                if (!exists)
+                {
+                    throw std::runtime_error{"Failed to check key slot: " + std::string{exists.error().Message()}};
+                }
+                slot = "absent";
+                if (exists.value())
+                {
+                    const auto value{kvs->GetValue("slot")};
+                    if (!value)
+                    {
+                        throw std::runtime_error{"Failed to read slot: " + std::string{value.error().Message()}};
+                    }
+                    slot = std::to_string(std::get<std::int32_t>(value.value().GetValue()));
+                }
+            }
+            TRACING_INFO(kTargetName,
+                         std::pair{std::string{"step"}, name},
+                         std::pair{std::string{"result"}, std::string{result ? "ok" : "error"}},
+                         std::pair{std::string{"storage"}, StorageFingerprints(dir)},
+                         std::pair{std::string{"slot"}, slot});
+        }};
+
+        step("before_open", {}, nullptr);
+        {
+            auto kvs{KvsInstance(params)};
+            step("open", {}, kvs.get());
+            step("set", kvs->SetValue("slot", KvsValue{std::int32_t{10}}), kvs.get());
+            step("remove", kvs->RemoveKey("slot"), kvs.get());
+            step("reset", kvs->Reset(), kvs.get());
+            step("discard", kvs->DiscardPendingChanges(), kvs.get());
+            step("set", kvs->SetValue("slot", KvsValue{std::int32_t{11}}), kvs.get());
+            step("restore_invalid", kvs->SnapshotRestore(SnapshotId{4}), kvs.get());
+            const auto count{kvs->SnapshotCount()};
+            step("snapshot_count",
+                 count ? score::Result<void>{} : score::MakeUnexpected<void>(count.error()),
+                 kvs.get());
+            step("restore", kvs->SnapshotRestore(SnapshotId{1}), kvs.get());
+            step("set", kvs->SetValue("slot", KvsValue{std::int32_t{12}}), kvs.get());
+            step("flush", kvs->Flush(), kvs.get());
+        }
+
+        // The KVS object is destroyed: a file written now was written by the destructor.
+        step("drop", {}, nullptr);
     }
 };
 
@@ -450,16 +526,50 @@ class SetAndFlush final : public Scenario
     }
 };
 
+/// @brief Flushes a one-character string, then a string of "large_value_bytes" characters.
+///
+/// Logs "small_flush_ok", true if the first flush succeeded.
+/// Logs "large_flush", "ok" if the second flush succeeded, else the message of its error code.
+class FlushStorageLimit final : public Scenario
+{
+  public:
+    ~FlushStorageLimit() final = default;
+
+    std::string name() const final
+    {
+        return "flush_storage_limit";
+    }
+
+    void run(const std::string& input) const final
+    {
+        const auto object{ParseInput(input)};
+        const auto large_value_bytes{object.at("large_value_bytes").As<std::size_t>().value()};
+        auto kvs{KvsInstance(KvsParameters::FromValue(object))};
+
+        Check("set small", kvs->SetValue("small", KvsValue{"s"}));
+        TRACING_INFO(kTargetName, std::pair{std::string{"small_flush_ok"}, kvs->Flush().has_value()});
+
+        Check("set large", kvs->SetValue("large", KvsValue{std::string(large_value_bytes, 'l')}));
+        const auto large_flush{kvs->Flush()};
+        TRACING_INFO(
+            kTargetName,
+            std::pair{std::string{"large_flush"},
+                      large_flush.has_value() ? std::string{"ok"} : std::string{large_flush.error().Message()}});
+    }
+};
+
 ScenarioGroup::Ptr PersistencyGroup()
 {
     return ScenarioGroup::Ptr{new ScenarioGroupImpl{"persistency",
                                                     {std::make_shared<ExplicitFlush>(),
+                                                     std::make_shared<ExplicitSnapshotOperations>(),
                                                      std::make_shared<StoredValues>(),
                                                      std::make_shared<ValuesAfterRestore>(),
                                                      std::make_shared<ValuesAfterDiscard>(),
                                                      std::make_shared<FlushValueTypes>(),
                                                      std::make_shared<RecoverFromSnapshot>(),
                                                      std::make_shared<FailedFlush>(),
-                                                     std::make_shared<SetAndFlush>()},
+                                                     std::make_shared<SetAndFlush>(),
+                                                     std::make_shared<FlushStorageLimit>()},
                                                     {}}};
 }

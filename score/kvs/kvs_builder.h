@@ -35,8 +35,17 @@ class KvsBuilder final
     /// @param instance_id Unique identifier for the KVS instance, in the range 0..kMaxInstanceCount - 1.
     explicit KvsBuilder(const InstanceId& instance_id) noexcept;
 
-    /// @brief Specifies the snapshot identifier to be loaded.
-    /// @param snapshot_id Unique identifier for the KVS snapshot.
+    /// @brief Specifies the slot whose data Build() loads as the current values.
+    ///
+    /// Index 0 (default) selects the current storage. Indices 1..SnapshotMaxCount() select a snapshot slot,
+    /// e.g. to open the store when the current storage is corrupted; the next Flush() then replaces the current
+    /// storage with the loaded data.
+    /// Build() fails with `kInvalidSnapshotId` if the index is above the configured maximum, or if a snapshot slot
+    /// (index >= 1) is free, also with KvsLoad::kOptional. With KvsLoad::kIgnored nothing is loaded and the index is
+    /// not checked.
+    /// @note comp_req__kvs__recovery_snapshot_restore
+    ///
+    /// @param snapshot_id Slot index in the range 0..SnapshotMaxCount().
     /// @return Reference to this builder (for chaining).
     KvsBuilder& Snapshot(const SnapshotId& snapshot_id) noexcept;
 
@@ -99,6 +108,8 @@ class KvsBuilder final
     /// - `kJsonParserError` if the configuration file is not valid JSON.
     /// - `kInvalidConfiguration` if the configuration file is structurally or semantically invalid.
     /// - `kInvalidInstanceId` if the instance ID is not below `kMaxInstanceCount`.
+    /// - `kInvalidSnapshotId` if the slot selected with Snapshot() is above the configured maximum or is a free
+    ///   snapshot slot (not checked with KvsLoad::kIgnored).
     /// - `kInstanceParametersMismatch` if the instance is already open with different effective parameters.
     /// - `kKvsFileReadError` if a required defaults or KVS file cannot be read.
     /// - `kKvsHashFileReadError` if the hash file of an existing defaults or KVS file cannot be read.
@@ -108,59 +119,17 @@ class KvsBuilder final
     /// - `kInvalidValueType` if a defaults or KVS file contains a value of an unsupported type.
     [[nodiscard]] score::Result<std::shared_ptr<Kvs>> Build() const noexcept;
 
-    // Deprecated snake_case API.
-    // Each entry forwards to its PascalCase replacement and is removed in a future release.
-
-    /// @deprecated Use `Snapshot()` instead.
-    [[deprecated("Use Snapshot() instead. This name is removed in a future release.")]]
-    KvsBuilder& snapshot(const SnapshotId& snapshot_id) noexcept
-    {
-        return Snapshot(snapshot_id);
-    }
-
-    /// @deprecated Use `Defaults()` instead.
-    [[deprecated("Use Defaults() instead. This name is removed in a future release.")]]
-    KvsBuilder& need_defaults_flag(const KvsDefaults& flag) noexcept
-    {
-        return Defaults(flag);
-    }
-
-    /// @deprecated Use `KvsLoad()` instead.
-    [[deprecated("Use KvsLoad() instead. This name is removed in a future release.")]]
-    KvsBuilder& need_kvs_flag(const score::kvs::KvsLoad& flag) noexcept
-    {
-        return KvsLoad(flag);
-    }
-
-    /// @deprecated Use `WorkingDir()` instead.
-    [[deprecated("Use WorkingDir() instead. This name is removed in a future release.")]]
-    KvsBuilder& dir(const std::string& dir_path) noexcept
-    {
-        return WorkingDir(dir_path);
-    }
-
-    /// @deprecated Use `MaxStorageBytes()` instead.
-    [[deprecated("Use MaxStorageBytes() instead. This name is removed in a future release.")]]
-    KvsBuilder& max_storage_bytes(const std::optional<size_t>& max_storage_bytes) noexcept
-    {
-        return MaxStorageBytes(max_storage_bytes);
-    }
-
-    /// @deprecated Use `SnapshotMaxCount()` instead.
-    [[deprecated("Use SnapshotMaxCount() instead. This name is removed in a future release.")]]
-    KvsBuilder& snapshot_max_count(const std::size_t max_count) noexcept
-    {
-        return SnapshotMaxCount(max_count);
-    }
-
-    /// @deprecated Use `Build()` instead.
-    [[nodiscard]] [[deprecated("Use Build() instead. This name is removed in a future release.")]]
-    score::Result<std::shared_ptr<Kvs>> build() const noexcept
-    {
-        return Build();
-    }
-
   private:
+    /// @brief Checks that the snapshot slot selected for loading is occupied (KVS file and hash file exist).
+    ///
+    /// Slot 0 (current storage) is not checked. Uses only the public Kvs::SnapshotExist().
+    /// `kvs` must not be shared yet.
+    /// @param kvs Store under construction.
+    /// @param snapshot_id Slot selected with Snapshot().
+    /// @return Nothing on success; `kInvalidSnapshotId` if the snapshot slot is free or out of range,
+    /// `kPhysicalStorageFailure` if the existence of a file cannot be determined.
+    static score::Result<void> CheckLoadSlotOccupied(const Kvs& kvs, const SnapshotId& snapshot_id) noexcept;
+
     /// Open parameters of the instance to build.
     KvsOpenParameters params_;
 };

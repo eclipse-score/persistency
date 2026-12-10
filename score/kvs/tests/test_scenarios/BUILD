@@ -26,13 +26,13 @@ cc_binary(
     visibility = [
         "//score/kvs/rust_kvs/tests:__pkg__",
         "//score/kvs/tests:__pkg__",
-        # Visibility to deprecation alias.
-        "//score/kvs/tests/test_scenarios/cpp:__pkg__",
     ],
     deps = [
         "//score/kvs",
+        "@score_baselibs//score/json",
         "@score_baselibs//score/language/futurecpp",
         "@score_baselibs//score/mw/log:backend_stub_testutil",
+        "@score_baselibs//score/result",
         "@score_test_scenarios//score/test_scenarios_cpp",
     ],
 )

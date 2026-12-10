@@ -96,7 +96,6 @@ WarningsAsErrors: >
 # The lint aspect overrides it for targets with public headers.
 HeaderFilterRegex: 'score/kvs/'
 ExtraArgsBefore:
-  - '-Wno-error=deprecated-declarations'
   # The LLVM toolchain injects `-imacros .../redacted_dates.h`, redefining
   # __DATE__/__TIME__/__TIMESTAMP__ for reproducible builds. This otherwise
   # triggers a clang-diagnostic-builtin-macro-redefined warning on every
