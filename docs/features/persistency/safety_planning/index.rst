@@ -89,7 +89,7 @@ Safety Work Products List
     * - :need:`wp__verification_feat_int_test`
       - :need:`gd_guidl__verification_guide`
       - :ndf:`copy('status', need_id='gd_guidl__verification_guide')`
-      - <WP Link>
+      - Bazel test suite ``//:cit_tests`` (the feature has one component, KVS), results in :need:`mod_vrep__persistency__report`
 
 Feature Safety Package
 ======================
