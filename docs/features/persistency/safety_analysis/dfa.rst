@@ -137,8 +137,8 @@ Unintended impacts to function due to various failures.
     - Rust bounds checking, C++ standard containers. Overflows by others: platform DFA.
   * - UI_01_04
     - Deadlocks
-    - no
-    - One mutex per instance. Rust additionally has one for the instance pool in the builder, C++ one for the process-wide instance registry that build and unregister take. Both implementations wait for the lock. A call holds at most one lock and does not call back into the application while holding it.
+    - yes
+    - :need:`feat_saf_dfa__persistency__callback_deadlock`
   * - UI_01_05
     - Livelocks
     - no
@@ -170,7 +170,7 @@ Unintended impacts to function due to various failures.
   * - UI_01_12
     - Other HW unavailability
     - no
-    - Storage medium only, via file system; unavailability is reported and handled by aou_req__persistency__error_handling.
+    - Storage medium only, via file system; unavailability is reported and handled by :need:`aou_req__persistency__error_handling`.
 
 
 DFA
@@ -182,12 +182,13 @@ DFA
    :failure_id: UI_01_06
    :failure_effect: Blocking of execution, persistency is not available.
    :safety_relevant: yes
-   :mitigated_by: aou_req__persistency__error_handling
+   :mitigated_by: aou_req__platform__flow_monitoring, aou_req__persistency__error_handling
    :sufficient: yes
    :status: valid
-   :version: 3
+   :version: 4
 
-   Persistency runs in the calling context. Blocking leads to no or a too late response, handled by
+   Persistency runs in the calling context. Blocking leads to no or a too late response. A blocked caller is
+   detected by :need:`aou_req__platform__flow_monitoring`; a late response that does return is handled by
    :need:`aou_req__persistency__error_handling`.
 
    Causes: the application or OS scheduling, and waiting for the instance lock while another thread of the
@@ -232,14 +233,13 @@ DFA
    :failure_effect: Unsynchronized access of two processes makes the persisted data inconsistent.
    :safety_relevant: yes
    :mitigated_by: feat_req__persistency__multiple_app
-   :sufficient: yes
+   :sufficient: no
+   :mitigation_issue: https://github.com/eclipse-score/persistency/issues/794
    :status: valid
-   :version: 1
+   :version: 2
 
    Synchronization covers threads of one process only. Access from multiple processes is prevented by
-   :need:`feat_req__persistency__multiple_app`.
-
-   Note: Not yet implemented (only in-process mutexes; component level).
+   :need:`feat_req__persistency__multiple_app`. Not sufficient: the implementations use in-process mutexes only.
 
 .. feat_saf_dfa:: Memory depletion by the kvs
    :violates: feat_arc_sta__persistency__static
@@ -248,11 +248,13 @@ DFA
    :failure_effect: Runtime allocation of the kvs depletes the heap shared with other software elements.
    :safety_relevant: yes
    :mitigated_by: feat_req__persistency__dynamic_memory_alloc, feat_req__persistency__cfg
-   :sufficient: yes
+   :sufficient: no
+   :mitigation_issue: https://github.com/eclipse-score/persistency/issues/839
    :status: valid
-   :version: 1
+   :version: 2
 
-   Refined in :need:`comp_saf_dfa__kvs__memory_depletion`.
+   Refined in :need:`comp_saf_dfa__kvs__memory_depletion`. Not sufficient: the implementations still allocate at
+   runtime, which deviates from :need:`aou_req__platform__no_heap_alloc_after_init`.
 
 .. feat_saf_dfa:: Deadlock by completion callback
    :violates: feat_arc_sta__persistency__static
@@ -263,6 +265,6 @@ DFA
    :mitigated_by: feat_req__persistency__concurrency
    :sufficient: yes
    :status: valid
-   :version: 1
+   :version: 2
 
-   Note: The implementations still allocate at runtime (component level).
+   Refined in :need:`comp_saf_dfa__kvs__callback_deadlock`.
