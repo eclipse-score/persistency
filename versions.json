@@ -1,8 +1,7 @@
 [
   {
     "version": "main",
-    "url": "https://eclipse-score.github.io/persistency/main/",
-    "name": "main (6392041)"
+    "url": "https://eclipse-score.github.io/persistency/main/"
   },
   {
     "version": "pr-551",
@@ -20,14 +19,24 @@
     "name": "pr-690 (f88240e)"
   },
   {
-    "version": "pr-834",
-    "url": "https://eclipse-score.github.io/persistency/pr-834/",
-    "name": "pr-834 (25f5f9e)"
+    "version": "pr-837",
+    "url": "https://eclipse-score.github.io/persistency/pr-837/",
+    "name": "pr-837 (e4a0d6b)"
   },
   {
-    "version": "pr-835",
-    "url": "https://eclipse-score.github.io/persistency/pr-835/",
-    "name": "pr-835 (89b709d)"
+    "version": "pr-840",
+    "url": "https://eclipse-score.github.io/persistency/pr-840/",
+    "name": "pr-840 (997f5c4)"
+  },
+  {
+    "version": "pr-841",
+    "url": "https://eclipse-score.github.io/persistency/pr-841/",
+    "name": "pr-841 (9730a78)"
+  },
+  {
+    "version": "pr-842",
+    "url": "https://eclipse-score.github.io/persistency/pr-842/",
+    "name": "pr-842 (16090cc)"
   },
   {
     "version": "v0.3.0",
@@ -56,30 +65,5 @@
   {
     "version": "v1.0.0",
     "url": "https://eclipse-score.github.io/persistency/v1.0.0/"
-  },
-  {
-    "version": "pr-836",
-    "url": "https://eclipse-score.github.io/persistency/pr-836/",
-    "name": "pr-836 (a63f831)"
-  },
-  {
-    "version": "pr-837",
-    "url": "https://eclipse-score.github.io/persistency/pr-837/",
-    "name": "pr-837 (e4a0d6b)"
-  },
-  {
-    "version": "pr-840",
-    "url": "https://eclipse-score.github.io/persistency/pr-840/",
-    "name": "pr-840 (997f5c4)"
-  },
-  {
-    "version": "pr-841",
-    "url": "https://eclipse-score.github.io/persistency/pr-841/",
-    "name": "pr-841 (9730a78)"
-  },
-  {
-    "version": "pr-842",
-    "url": "https://eclipse-score.github.io/persistency/pr-842/",
-    "name": "pr-842 (16090cc)"
   }
 ]
