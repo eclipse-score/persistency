@@ -277,8 +277,8 @@ impl KvsApi for Kvs {
     ///   * `ErrorCode::MutexLockFailed`: Mutex locking failed
     ///   * `ErrorCode::JsonGeneratorError`: Failed to serialize to JSON
     ///   * `ErrorCode::ConversionFailed`: JSON could not serialize into String
-    ///   * `ErrorCode::PhysicalStorageFailure`: Writing files to storage failed
-    ///   * `ErrorCode::UnmappedError`: Unmapped error
+    ///   * `ErrorCode::PhysicalStorageFailure`: Writing or renaming files in storage failed
+    ///   * `ErrorCode::IntegrityCorrupted`: KVS or hash file of a snapshot is missing
     fn flush(&self) -> Result<(), ErrorCode> {
         if self.snapshot_max_count() == 0 {
             warn!("snapshot_max_count == 0, flush ignored");
@@ -322,7 +322,7 @@ impl KvsApi for Kvs {
     ///   * `ErrorCode::InvalidSnapshotId`: Invalid snapshot ID
     ///   * `ErrorCode::ValidationFailed`: KVS hash validation failed
     ///   * `ErrorCode::JsonParserError`: JSON parser error
-    ///   * `ErrorCode::KvsFileReadError`: KVS file not found
+    ///   * `ErrorCode::KvsFileReadError`: KVS file read error
     ///   * `ErrorCode::KvsHashFileReadError`: KVS hash file read error
     ///   * `ErrorCode::UnmappedError`: Generic error
     fn snapshot_restore(&self, snapshot_id: SnapshotId) -> Result<(), ErrorCode> {
