@@ -91,5 +91,10 @@
     "version": "pr-848",
     "url": "https://eclipse-score.github.io/persistency/pr-848/",
     "name": "pr-848 (6643fb9)"
+  },
+  {
+    "version": "pr-849",
+    "url": "https://eclipse-score.github.io/persistency/pr-849/",
+    "name": "pr-849 (de32c3c)"
   }
 ]
