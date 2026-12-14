@@ -76,5 +76,10 @@
     "version": "pr-844",
     "url": "https://eclipse-score.github.io/persistency/pr-844/",
     "name": "pr-844 (8cc22b8)"
+  },
+  {
+    "version": "pr-846",
+    "url": "https://eclipse-score.github.io/persistency/pr-846/",
+    "name": "pr-846 (310148d)"
   }
 ]
