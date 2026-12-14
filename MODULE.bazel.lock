@@ -1461,7 +1461,8 @@
     "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_tools/0.0.3/MODULE.bazel": "69f441bf28d938de2b6aef61ec91e65633f8ea908d2527e6f5a424895c9ac388",
     "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_tools/0.0.4/MODULE.bazel": "36cd2ba63acec9de0e0c64d1bfba0eb0c1f3d292c4fd7f3d386e1858bb4a0709",
     "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_tools/0.0.5/MODULE.bazel": "1be972f72780984c4ab3c34d0903a381ba9aefbb9fd3d19fdb41f382ac9ff835",
-    "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_tools/0.0.5/source.json": "a546e7d8fee13ec86805060cc31d24a75869e23ae50a2687b013ae8b5eda3889",
+    "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_tools/0.0.6/MODULE.bazel": "17b9bffac817455793a6aa2e3b8cbf6f19b7a9ef7463e364ea76b807a5d901c9",
+    "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_tools/0.0.6/source.json": "b51e7189be61081fe424f37348468920afc052bc0e2234f07f1cfc3a035548da",
     "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/sphinxdocs/2.2.0/MODULE.bazel": "not found",
     "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/stardoc/0.5.0/MODULE.bazel": "not found",
     "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/stardoc/0.5.1/MODULE.bazel": "not found",
@@ -3822,7 +3823,7 @@
         "bzlTransitiveDigest": "yMILe7GNX3N4kgmmSNIrsQpVM1BLB+E8wku7GCXr+Cs=",
         "usagesDigest": "kxhLBUyQqFzPD7gTcndhfZnuTFxIV6taurdlSDugOWs=",
         "recordedInputs": [
-          "FILE:@@//MODULE.bazel ad71749a62af98039d22738d713b64ac7ca530a6216c43f334af07a512031354",
+          "FILE:@@//MODULE.bazel cd85157c2ab486d721a27f70d3701553e5d92a8a3fd61894ecee30729879bdd6",
           "FILE:@@score_sbom+//MODULE.bazel ff2d05391eeb8fdb5a9825ebc8c25d852a25e870b374c5a2c1ce96e3666fcf17"
         ],
         "generatedRepoSpecs": {
