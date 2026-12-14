@@ -13,6 +13,8 @@
 
 name: Bazel Build (QNX)
 on:
+  pull_request:
+    types: [opened, reopened, synchronize]
   pull_request_target:
     types: [opened, reopened, synchronize]
   merge_group:
@@ -24,14 +26,24 @@ permissions:
   contents: read
 
 # A new PR revision cancels pending approval or execution of the previous one.
-# Called runs (warmup, release) finish instead.
+# Each PR event has its own group so the skipped event cannot cancel the other.
+# Other runs never cancel a running one; a newer run on the same branch
+# replaces a pending one, so cache warm-ups build on each other.
 concurrency:
-  group: qnx-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
+  group: qnx-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'pull_request_target' }}
 
 jobs:
-  qnx-build:
+  qnx:
     name: Build and Test ${{ matrix.name }}
+    # Internal PRs run on pull_request. Fork PRs need approval and PRs opened by
+    # Dependabot receive no Actions secrets on pull_request, so both run on
+    # pull_request_target. The other PR event skips this job.
+    if: >-
+      !github.event.pull_request ||
+      (github.event_name == 'pull_request_target') ==
+      (github.event.pull_request.head.repo.full_name != github.repository ||
+       github.event.pull_request.user.login == 'dependabot[bot]')
     strategy:
       fail-fast: false
       matrix:
@@ -49,9 +61,7 @@ jobs:
           - name: score-qnx-x86_64-cit
             bazel-config: score-qnx-x86_64
             test-targets: "//:cit_tests"
-    # Fork PRs require approval in the workflow-approval environment (bazel.yml default).
-    # Internal PRs run automatically.
-    uses: eclipse-score/cicd-workflows/.github/workflows/bazel.yml@dbfe625e07e1025da313a182f1039c66997bf237 # main (2026-12-07)
+    uses: eclipse-score/cicd-workflows/.github/workflows/bazel.yml@59bdabd07a2efc7a77e3b406c61505b3bdd30c75 # bazel/v0.3.0
     permissions:
       contents: read
     with:
@@ -68,18 +78,23 @@ jobs:
       disk-cleanup-level: 4
       artifact-name: qnx-testlogs-${{ matrix.name }}-${{ github.run_attempt }}
     secrets:
-      github-token: ${{ secrets.SCORE_BOT_QNX_PKG_PAT }}
       qnx-license: ${{ secrets.SCORE_QNX_LICENSE }}
       qnx-user: ${{ secrets.SCORE_QNX_USER }}
       qnx-password: ${{ secrets.SCORE_QNX_PASSWORD }}
+      # For SDP release downloads from eclipse-score/qnx_sdp_pkg.
+      github-token: ${{ secrets.SCORE_BOT_QNX_PKG_PAT }}
 
   qnx-mergeable:
     name: QNX mergeable
-    needs: [qnx-build]
-    # Runs even after failures and cancellations, so it can report them.
-    # Only PRs and merge groups need the result.
-    # A fork PR passes only after its QNX run is approved.
-    if: ${{ always() && (github.event_name == 'pull_request_target' || github.event_name == 'merge_group') }}
+    needs: [qnx]
+    # Repeats the qnx condition, so the collector is skipped together with it.
+    # always() lets it report failures and cancellations.
+    if: >-
+      always() && (
+      !github.event.pull_request ||
+      (github.event_name == 'pull_request_target') ==
+      (github.event.pull_request.head.repo.full_name != github.repository ||
+       github.event.pull_request.user.login == 'dependabot[bot]'))
     runs-on: ${{ vars.runner_labels_ghub24_standard_x64 && fromJSON(vars.runner_labels_ghub24_standard_x64) || 'ubuntu-24.04' }}
     permissions: {}
     timeout-minutes: 5
@@ -87,9 +102,8 @@ jobs:
       - name: Check job results
         env:
           # These jobs must succeed.
-          # No skip is intended.
           REQUIRED: >-
-            qnx-build=${{ needs.qnx-build.result }}
+            qnx=${{ needs.qnx.result }}
         run: |
           set -euo pipefail
           status=0
