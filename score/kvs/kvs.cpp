@@ -41,6 +41,11 @@ constexpr size_t kHashFileSize{kHashSize};
 constexpr score::os::Stat::Mode kKvsFileMode{score::os::Stat::Mode::kReadUser | score::os::Stat::Mode::kWriteUser |
                                              score::os::Stat::Mode::kReadGroup};
 
+/// @brief Permissions of KVS working directories created by the KVS: 01750 (sticky bit set).
+constexpr score::os::Stat::Mode kWorkingDirMode{score::os::Stat::Mode::kReadWriteExecUser |
+                                                score::os::Stat::Mode::kReadGroup | score::os::Stat::Mode::kExecGroup |
+                                                score::os::Stat::Mode::kSticky};
+
 /*
  * input:    params - open parameters with working directory and instance id.
  * behavior: Builds "<working_dir>/kvs_<instance_id>"; an empty working directory means "./".
@@ -981,9 +986,11 @@ score::Result<KvsMap> Kvs::OpenJson(const score::filesystem::Path& prefix,
 
 /*
  * input:    buffer - serialized JSON data; snapshot_id - target slot (0 is the current storage).
- * behavior: Creates the directory if needed, writes the JSON and hash data to temporary files, renames them over
- *           the files of the slot (creating or overwriting them) and syncs the directory.
- * output:   void on success; kPhysicalStorageFailure or a write error otherwise.
+ * behavior: Creates the directory (and any missing parents) with kWorkingDirMode permissions if it does not exist;
+ *           an existing directory is used unchanged. Then writes the JSON and hash data to temporary files,
+ *           renames them over the files of the slot (creating or overwriting them) and syncs the directory.
+ * output:   void on success; kPhysicalStorageFailure if the directory check/creation fails or a write error
+ *           otherwise.
  */
 score::Result<void> Kvs::WriteJsonData(const std::string& buffer, const SnapshotId& snapshot_id) const noexcept
 {
@@ -998,11 +1005,21 @@ score::Result<void> Kvs::WriteJsonData(const std::string& buffer, const Snapshot
         return score::MakeUnexpected(ErrorCode::kPhysicalStorageFailure);
     }
 
-    const auto create_path_result{filesystem_->standard->CreateDirectories(dir)};
-    if (!create_path_result.has_value())
+    const auto dir_exists{filesystem_->standard->Exists(dir)};
+    if (!dir_exists.has_value())
     {
-        GetLogger().LogError() << "Failed to create directory for KVS file" << json_path;
+        GetLogger().LogError() << "Failed to check KVS directory" << dir;
         return score::MakeUnexpected(ErrorCode::kPhysicalStorageFailure);
+    }
+    // codeql::misra_deviation_next_line(kvs-bool-ref-load)
+    if (!*dir_exists)
+    {
+        const auto create_path_result{filesystem_->utils->CreateDirectories(dir, kWorkingDirMode)};
+        if (!create_path_result.has_value())
+        {
+            GetLogger().LogError() << "Failed to create directory for KVS file" << json_path;
+            return score::MakeUnexpected(ErrorCode::kPhysicalStorageFailure);
+        }
     }
 
     // Write JSON and hash files to temporary files, the live files stay untouched.
