@@ -1,8 +1,7 @@
 [
   {
     "version": "main",
-    "url": "https://eclipse-score.github.io/persistency/main/",
-    "name": "main (1bc1a07)"
+    "url": "https://eclipse-score.github.io/persistency/main/"
   },
   {
     "version": "pr-551",
@@ -20,11 +19,6 @@
     "name": "pr-690 (f88240e)"
   },
   {
-    "version": "pr-837",
-    "url": "https://eclipse-score.github.io/persistency/pr-837/",
-    "name": "pr-837 (97a7c3e)"
-  },
-  {
     "version": "pr-840",
     "url": "https://eclipse-score.github.io/persistency/pr-840/",
     "name": "pr-840 (997f5c4)"
@@ -38,6 +32,16 @@
     "version": "pr-842",
     "url": "https://eclipse-score.github.io/persistency/pr-842/",
     "name": "pr-842 (16090cc)"
+  },
+  {
+    "version": "pr-844",
+    "url": "https://eclipse-score.github.io/persistency/pr-844/",
+    "name": "pr-844 (89ed5ec)"
+  },
+  {
+    "version": "pr-845",
+    "url": "https://eclipse-score.github.io/persistency/pr-845/",
+    "name": "pr-845 (b58515b)"
   },
   {
     "version": "v0.3.0",
@@ -66,40 +70,5 @@
   {
     "version": "v1.0.0",
     "url": "https://eclipse-score.github.io/persistency/v1.0.0/"
-  },
-  {
-    "version": "pr-845",
-    "url": "https://eclipse-score.github.io/persistency/pr-845/",
-    "name": "pr-845 (b58515b)"
-  },
-  {
-    "version": "pr-844",
-    "url": "https://eclipse-score.github.io/persistency/pr-844/",
-    "name": "pr-844 (89ed5ec)"
-  },
-  {
-    "version": "pr-846",
-    "url": "https://eclipse-score.github.io/persistency/pr-846/",
-    "name": "pr-846 (f36eca2)"
-  },
-  {
-    "version": "pr-847",
-    "url": "https://eclipse-score.github.io/persistency/pr-847/",
-    "name": "pr-847 (b417c63)"
-  },
-  {
-    "version": "pr-848",
-    "url": "https://eclipse-score.github.io/persistency/pr-848/",
-    "name": "pr-848 (6643fb9)"
-  },
-  {
-    "version": "pr-849",
-    "url": "https://eclipse-score.github.io/persistency/pr-849/",
-    "name": "pr-849 (de32c3c)"
-  },
-  {
-    "version": "pr-850",
-    "url": "https://eclipse-score.github.io/persistency/pr-850/",
-    "name": "pr-850 (3be9d9c)"
   }
 ]
