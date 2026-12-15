@@ -479,7 +479,7 @@
 <p class="admonition-title">Note</p>
 <p>Document header</p>
 </div>
-<div class="need_container docutils container" id="SNCB-54b82a7b">
+<div class="need_container docutils container" id="SNCB-71e45e63">
 <div class="pst-scrollable-table-container"><table class="need needs_grid_complex needs_layout_score needs_style_none needs_type_document table" id="doc__persistency_release_note">
 <tbody>
 <tr class="head row-odd"><td class="head_left" colspan="2"><div class="needs_head_left line-block">
@@ -526,13 +526,13 @@
 </div>
 <div class="line-block">
 <div class="line"><strong>Module Name:</strong> Persistency</div>
-<div class="line"><strong>Release Tag:</strong> v1.0.0</div>
-<div class="line"><strong>Origin Release Tag:</strong> v0.6.0</div>
-<div class="line"><strong>Release Date:</strong> 2026-12-04</div>
+<div class="line"><strong>Release Tag:</strong> v1.1.0</div>
+<div class="line"><strong>Origin Release Tag:</strong> v1.0.0</div>
+<div class="line"><strong>Release Date:</strong> 2026-12-15</div>
 </div>
 <section id="overview">
 <h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">#</a></h2>
-<p>Compared with v0.6.0, this major release adds deployment-time configuration by file and removes deprecated C++, Rust and Bazel compatibility APIs. The persisted KVS data format is unchanged.</p>
+<p>Compared with v1.0.0, this release adds explicit snapshot-slot management and support for reading default values from a separate directory. The persisted KVS data format is unchanged.</p>
 <section id="disclaimer">
 <h3>Disclaimer<a class="headerlink" href="#disclaimer" title="Link to this heading">#</a></h3>
 <p>This release note does not “release for production”, as it does not come with a safety argumentation and a performed safety assessment. The work products compiled in the safety package are created with care according to a process satisfying standards, but the project, being a non-profit and open source organization, can not take over any liability for its content.</p>
@@ -540,45 +540,43 @@
 </section>
 <section id="changes-to-the-module">
 <h2>Changes to the Module<a class="headerlink" href="#changes-to-the-module" title="Link to this heading">#</a></h2>
-<p>For the complete changelog and comparison, see the <a class="reference external" href="https://github.com/eclipse-score/persistency/releases/tag/v1.0.0">v1.0.0 release page</a>.</p>
+<p>For the complete changelog and comparison, see the <a class="reference external" href="https://github.com/eclipse-score/persistency/releases/tag/v1.1.0">v1.1.0 release page</a>.</p>
 <section id="new-features">
 <h3>New Features<a class="headerlink" href="#new-features" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong>Deployment configuration:</strong> See the C++ API documentation for <code class="docutils literal notranslate"><span class="pre">KvsBuilder</span></code> in <a class="reference external" href="https://github.com/eclipse-score/persistency/blob/v1.0.0/score/kvs/kvs_builder.h">kvs_builder.h</a>.</p></li>
+<li><p><strong>Snapshot-slot management:</strong> Added <code class="docutils literal notranslate"><span class="pre">SnapshotExist</span></code>, <code class="docutils literal notranslate"><span class="pre">SnapshotCreate</span></code> and <code class="docutils literal notranslate"><span class="pre">SnapshotDelete</span></code> APIs. See <a class="reference external" href="https://github.com/eclipse-score/persistency/blob/v1.1.0/score/kvs/kvs.h">kvs.h</a>.</p></li>
+<li><p><strong>Separate defaults directory:</strong> <code class="docutils literal notranslate"><span class="pre">KvsBuilder::DefaultStorageDir</span></code> selects where the read-only default values file is read from. See <a class="reference external" href="https://github.com/eclipse-score/persistency/blob/v1.1.0/score/kvs/kvs_builder.h">kvs_builder.h</a>.</p></li>
 </ul>
 </section>
 <section id="improvements">
 <h3>Improvements<a class="headerlink" href="#improvements" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong>API stability:</strong> added a non-blocking C++ API surface check for Linux x86-64.</p></li>
-<li><p><strong>Rust logging:</strong> removed the forced dependency on QM-only logging from the Rust JSON backend.</p></li>
-<li><p><strong>Verification:</strong> expanded C++ and Rust integration coverage for configuration constraints, permissions, storage files, snapshots and storage-tool operations.</p></li>
+<li><p><strong>Snapshot slots:</strong> Snapshot operations now use explicit one-based slots, support gaps between occupied slots, and account for snapshot storage when checking the configured quota.</p></li>
+<li><p><strong>Developer checks:</strong> Added an opt-in C++ direct/unused dependency check (DWYU); it is not enforced in CI. See the <a class="reference external" href="https://github.com/eclipse-score/persistency/blob/v1.1.0/README.md#development-support">development support documentation</a>.</p></li>
+<li><p><strong>Verification:</strong> Expanded C++ unit tests for snapshot and default-directory behavior, and updated component-integration tests for snapshot behavior in both C++ and Rust.</p></li>
 </ul>
 </section>
 <section id="breaking-changes">
 <h3>Breaking Changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong>C++ API:</strong> removed deprecated snake_case forwarders, unprefixed enum values, legacy constants and open-option types, the <code class="docutils literal notranslate"><span class="pre">score::mw::per::kvs</span></code> namespace alias, and deprecated <code class="docutils literal notranslate"><span class="pre">.hpp</span></code> forwarding headers.</p></li>
-<li><p><strong>Rust API:</strong> removed <code class="docutils literal notranslate"><span class="pre">KVS_MAX_KEY_LENGTH_BYTES</span></code> and its prelude re-export.</p></li>
-<li><p><strong>Bazel interface:</strong> removed deprecated <code class="docutils literal notranslate"><span class="pre">kvs_cpp</span></code> aliases, test-scenario alias packages, the <code class="docutils literal notranslate"><span class="pre">//score/kvs/tests/test_cases:cit</span></code> target and the <code class="docutils literal notranslate"><span class="pre">per-*</span></code> build configurations.</p></li>
+<li><p><strong>Snapshot handling:</strong> <code class="docutils literal notranslate"><span class="pre">Flush()</span></code> no longer automatically rotates the current storage into a snapshot. Create snapshots explicitly with <code class="docutils literal notranslate"><span class="pre">SnapshotCreate</span></code>. Snapshot IDs now identify one-based slots, and <code class="docutils literal notranslate"><span class="pre">SnapshotRestore</span></code> updates in-memory values only; call <code class="docutils literal notranslate"><span class="pre">Flush()</span></code> to persist the restored values.</p></li>
 </ul>
 </section>
 <section id="other-changes-by-label">
 <h3>Other changes by Label<a class="headerlink" href="#other-changes-by-label" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong>Verification:</strong> added CIT coverage for constraint configuration, including the changes in <a class="reference external" href="https://github.com/eclipse-score/persistency/pull/811">eclipse-score/persistency#811</a>.</p></li>
-<li><p><strong>Build and CI:</strong> aligned CI with shared Bazel workflows, enabled repository-scoped strict C++ warnings and refreshed build dependencies.</p></li>
+<li><p><strong>Build and CI:</strong> Moved Linux jobs to the shared Bazel workflow and refreshed build dependencies.</p></li>
 </ul>
 </section>
 </section>
 <section id="compatibility">
 <h2>Compatibility<a class="headerlink" href="#compatibility" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><strong>C++ and Rust:</strong> source code using the removed deprecated APIs, constants, enum values or forwarding headers must be migrated to the supported public API.</p></li>
-<li><p><strong>Bazel:</strong> update consumers of the removed aliases and <code class="docutils literal notranslate"><span class="pre">per-*</span></code> configurations to the current targets and <code class="docutils literal notranslate"><span class="pre">score-*</span></code> configuration names. The integration test suite is available as <code class="docutils literal notranslate"><span class="pre">//:cit_tests</span></code>.</p></li>
-<li><p><strong>Configuration:</strong> a discovered configuration-file entry overrides the corresponding builder option. An invalid or unreadable configured file causes <code class="docutils literal notranslate"><span class="pre">Build()</span></code> to fail.</p></li>
-<li><p><strong>Storage:</strong> the persisted data format is unchanged from v0.6.0; this release does not require a data migration.</p></li>
-<li><p><strong>Dependencies:</strong> see <code class="docutils literal notranslate"><span class="pre">MODULE.bazel</span></code> at v1.0.0 and the SBOM (<code class="docutils literal notranslate"><span class="pre">//:sbom_*</span></code>).</p></li>
+<li><p><strong>C++ API:</strong> New snapshot and defaults-directory APIs are additive; no public C++ API signatures were removed.</p></li>
+<li><p><strong>Snapshots:</strong> Use one-based slot indices in the range <code class="docutils literal notranslate"><span class="pre">1..SnapshotMaxCount()</span></code>. A slot must contain both its KVS and hash files to be considered occupied. <code class="docutils literal notranslate"><span class="pre">SnapshotRestore</span></code> changes in-memory values only; call <code class="docutils literal notranslate"><span class="pre">Flush()</span></code> to write them to current storage.</p></li>
+<li><p><strong>Defaults:</strong> <code class="docutils literal notranslate"><span class="pre">DefaultStorageDir</span></code> is read-only and defaults to the working directory when unset or empty.</p></li>
+<li><p><strong>Storage:</strong> The persisted KVS data format is unchanged; no data migration is required.</p></li>
+<li><p><strong>Dependencies:</strong> See <code class="docutils literal notranslate"><span class="pre">MODULE.bazel</span></code> at v1.1.0 and the SBOM (<code class="docutils literal notranslate"><span class="pre">//:sbom_*</span></code>).</p></li>
 </ul>
 </section>
 <section id="performed-verification">
@@ -597,7 +595,7 @@
 <section id="known-vulnerabilities">
 <h3>Known Vulnerabilities<a class="headerlink" href="#known-vulnerabilities" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>No open Dependabot alerts as of 2026-12-04; this is not a security assessment.</p></li>
+<li><p>No open Dependabot alerts as of 2026-12-15; this is not a security assessment.</p></li>
 </ul>
 </section>
 </section>
@@ -605,11 +603,11 @@
 <h2>Upgrade Instructions<a class="headerlink" href="#upgrade-instructions" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
 <li><p>Back up stores, defaults and snapshots before upgrading.</p></li>
-<li><p>Migrate source references to removed deprecated C++/Rust APIs, enum values, constants and forwarding headers.</p></li>
-<li><p>Replace removed Bazel aliases and <code class="docutils literal notranslate"><span class="pre">per-*</span></code> configurations with current targets and <code class="docutils literal notranslate"><span class="pre">score-*</span></code> configuration names.</p></li>
-<li><p>Review <code class="docutils literal notranslate"><span class="pre">KVS_CONFIG_PATH</span></code> and the <code class="docutils literal notranslate"><span class="pre">etc/kvs_config.json</span></code> fallback relative to the application’s working directory. Check each file entry’s instance ID and the effective options, since file values override builder options.</p></li>
+<li><p>Replace any reliance on automatic snapshot rotation during <code class="docutils literal notranslate"><span class="pre">Flush()</span></code> with explicit calls to <code class="docutils literal notranslate"><span class="pre">SnapshotCreate</span></code>. Use one-based slot indices and ensure the selected slot exists before loading or restoring it.</p></li>
+<li><p>Call <code class="docutils literal notranslate"><span class="pre">Flush()</span></code> after <code class="docutils literal notranslate"><span class="pre">SnapshotRestore</span></code> when the restored values must be persisted.</p></li>
+<li><p>Configure <code class="docutils literal notranslate"><span class="pre">DefaultStorageDir</span></code> if default values are stored outside the working directory; unset or empty values continue to use the working directory.</p></li>
 <li><p>No persisted-data migration is required. Continue to flush before unregistering (<a class="reference internal" href="../../components/kvs/safety_analysis/aou_requirements.html#aou_req__kvs__flush_before_unregister" title="aou_req__kvs__flush_before_unregister"><em class="xref need">Flush before Unregister (aou_req__kvs__flush_before_unregister)</em></a>); otherwise pending changes are lost.</p></li>
-<li><p>Configure QNX package authentication when building for QNX: <a class="reference external" href="https://github.com/eclipse-score/persistency/blob/main/README.md#qnx-sdk-access">QNX SDK access</a>.</p></li>
+<li><p>Configure QNX package authentication when building for QNX: <a class="reference external" href="https://github.com/eclipse-score/persistency/blob/v1.1.0/README.md#qnx-sdk-access">QNX SDK access</a>.</p></li>
 </ol>
 <p>For any questions or support, please contact the <em>Project lead</em> or raise an issue/discussion.</p>
 </section>
