@@ -70,5 +70,10 @@
   {
     "version": "v1.0.0",
     "url": "https://eclipse-score.github.io/persistency/v1.0.0/"
+  },
+  {
+    "version": "pr-852",
+    "url": "https://eclipse-score.github.io/persistency/pr-852/",
+    "name": "pr-852 (f4a18c0)"
   }
 ]
