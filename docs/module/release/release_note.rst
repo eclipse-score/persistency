@@ -28,14 +28,14 @@ Persistency Release Note
 
 
 | **Module Name:** Persistency
-| **Release Tag:** v1.0.0
-| **Origin Release Tag:** v0.6.0
-| **Release Date:** 2026-12-04
+| **Release Tag:** v1.1.0
+| **Origin Release Tag:** v1.0.0
+| **Release Date:** 2026-12-15
 
 Overview
 ^^^^^^^^
 
-Compared with v0.6.0, this major release adds deployment-time configuration by file and removes deprecated C++, Rust and Bazel compatibility APIs. The persisted KVS data format is unchanged.
+Compared with v1.0.0, this release adds explicit snapshot-slot management and support for reading default values from a separate directory. The persisted KVS data format is unchanged.
 
 Disclaimer
 ----------
@@ -45,41 +45,39 @@ This release note does not "release for production", as it does not come with a 
 Changes to the Module
 ^^^^^^^^^^^^^^^^^^^^^
 
-For the complete changelog and comparison, see the `v1.0.0 release page <https://github.com/eclipse-score/persistency/releases/tag/v1.0.0>`_.
+For the complete changelog and comparison, see the `v1.1.0 release page <https://github.com/eclipse-score/persistency/releases/tag/v1.1.0>`_.
 
 New Features
 ------------
 
-- **Deployment configuration:** See the C++ API documentation for ``KvsBuilder`` in `kvs_builder.h <https://github.com/eclipse-score/persistency/blob/v1.0.0/score/kvs/kvs_builder.h>`_.
+- **Snapshot-slot management:** Added ``SnapshotExist``, ``SnapshotCreate`` and ``SnapshotDelete`` APIs. See `kvs.h <https://github.com/eclipse-score/persistency/blob/v1.1.0/score/kvs/kvs.h>`_.
+- **Separate defaults directory:** ``KvsBuilder::DefaultStorageDir`` selects where the read-only default values file is read from. See `kvs_builder.h <https://github.com/eclipse-score/persistency/blob/v1.1.0/score/kvs/kvs_builder.h>`_.
 
 Improvements
 ------------
 
-- **API stability:** added a non-blocking C++ API surface check for Linux x86-64.
-- **Rust logging:** removed the forced dependency on QM-only logging from the Rust JSON backend.
-- **Verification:** expanded C++ and Rust integration coverage for configuration constraints, permissions, storage files, snapshots and storage-tool operations.
+- **Snapshot slots:** Snapshot operations now use explicit one-based slots, support gaps between occupied slots, and account for snapshot storage when checking the configured quota.
+- **Developer checks:** Added an opt-in C++ direct/unused dependency check (DWYU); it is not enforced in CI. See the `development support documentation <https://github.com/eclipse-score/persistency/blob/v1.1.0/README.md#development-support>`_.
+- **Verification:** Expanded C++ unit tests for snapshot and default-directory behavior, and updated component-integration tests for snapshot behavior in both C++ and Rust.
 
 Breaking Changes
 ----------------
 
-- **C++ API:** removed deprecated snake_case forwarders, unprefixed enum values, legacy constants and open-option types, the ``score::mw::per::kvs`` namespace alias, and deprecated ``.hpp`` forwarding headers.
-- **Rust API:** removed ``KVS_MAX_KEY_LENGTH_BYTES`` and its prelude re-export.
-- **Bazel interface:** removed deprecated ``kvs_cpp`` aliases, test-scenario alias packages, the ``//score/kvs/tests/test_cases:cit`` target and the ``per-*`` build configurations.
+- **Snapshot handling:** ``Flush()`` no longer automatically rotates the current storage into a snapshot. Create snapshots explicitly with ``SnapshotCreate``. Snapshot IDs now identify one-based slots, and ``SnapshotRestore`` updates in-memory values only; call ``Flush()`` to persist the restored values.
 
 Other changes by Label
 ----------------------
 
-- **Verification:** added CIT coverage for constraint configuration, including the changes in `eclipse-score/persistency#811 <https://github.com/eclipse-score/persistency/pull/811>`_.
-- **Build and CI:** aligned CI with shared Bazel workflows, enabled repository-scoped strict C++ warnings and refreshed build dependencies.
+- **Build and CI:** Moved Linux jobs to the shared Bazel workflow and refreshed build dependencies.
 
 Compatibility
 ^^^^^^^^^^^^^
 
-- **C++ and Rust:** source code using the removed deprecated APIs, constants, enum values or forwarding headers must be migrated to the supported public API.
-- **Bazel:** update consumers of the removed aliases and ``per-*`` configurations to the current targets and ``score-*`` configuration names. The integration test suite is available as ``//:cit_tests``.
-- **Configuration:** a discovered configuration-file entry overrides the corresponding builder option. An invalid or unreadable configured file causes ``Build()`` to fail.
-- **Storage:** the persisted data format is unchanged from v0.6.0; this release does not require a data migration.
-- **Dependencies:** see ``MODULE.bazel`` at v1.0.0 and the SBOM (``//:sbom_*``).
+- **C++ API:** New snapshot and defaults-directory APIs are additive; no public C++ API signatures were removed.
+- **Snapshots:** Use one-based slot indices in the range ``1..SnapshotMaxCount()``. A slot must contain both its KVS and hash files to be considered occupied. ``SnapshotRestore`` changes in-memory values only; call ``Flush()`` to write them to current storage.
+- **Defaults:** ``DefaultStorageDir`` is read-only and defaults to the working directory when unset or empty.
+- **Storage:** The persisted KVS data format is unchanged; no data migration is required.
+- **Dependencies:** See ``MODULE.bazel`` at v1.1.0 and the SBOM (``//:sbom_*``).
 
 Performed Verification
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -98,17 +96,17 @@ Known Issues
 Known Vulnerabilities
 ---------------------
 
-- No open Dependabot alerts as of 2026-12-04; this is not a security assessment.
+- No open Dependabot alerts as of 2026-12-15; this is not a security assessment.
 
 Upgrade Instructions
 ^^^^^^^^^^^^^^^^^^^^
 
 1. Back up stores, defaults and snapshots before upgrading.
-2. Migrate source references to removed deprecated C++/Rust APIs, enum values, constants and forwarding headers.
-3. Replace removed Bazel aliases and ``per-*`` configurations with current targets and ``score-*`` configuration names.
-4. Review ``KVS_CONFIG_PATH`` and the ``etc/kvs_config.json`` fallback relative to the application's working directory. Check each file entry's instance ID and the effective options, since file values override builder options.
+2. Replace any reliance on automatic snapshot rotation during ``Flush()`` with explicit calls to ``SnapshotCreate``. Use one-based slot indices and ensure the selected slot exists before loading or restoring it.
+3. Call ``Flush()`` after ``SnapshotRestore`` when the restored values must be persisted.
+4. Configure ``DefaultStorageDir`` if default values are stored outside the working directory; unset or empty values continue to use the working directory.
 5. No persisted-data migration is required. Continue to flush before unregistering (:need:`aou_req__kvs__flush_before_unregister`); otherwise pending changes are lost.
-6. Configure QNX package authentication when building for QNX: `QNX SDK access <https://github.com/eclipse-score/persistency/blob/main/README.md#qnx-sdk-access>`_.
+6. Configure QNX package authentication when building for QNX: `QNX SDK access <https://github.com/eclipse-score/persistency/blob/v1.1.0/README.md#qnx-sdk-access>`_.
 
 For any questions or support, please contact the *Project lead* or raise an issue/discussion.
 
