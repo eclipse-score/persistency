@@ -81,5 +81,9 @@
     "version": "pr-853",
     "url": "https://eclipse-score.github.io/persistency/pr-853/",
     "name": "pr-853 (73f2eb1)"
+  },
+  {
+    "version": "v1.1.0",
+    "url": "https://eclipse-score.github.io/persistency/v1.1.0/"
   }
 ]
