@@ -100,5 +100,10 @@
     "version": "pr-861",
     "url": "https://eclipse-score.github.io/persistency/pr-861/",
     "name": "pr-861 (4a12dd5)"
+  },
+  {
+    "version": "pr-862",
+    "url": "https://eclipse-score.github.io/persistency/pr-862/",
+    "name": "pr-862 (d3d92b3)"
   }
 ]
