@@ -3828,7 +3828,7 @@
         "bzlTransitiveDigest": "yMILe7GNX3N4kgmmSNIrsQpVM1BLB+E8wku7GCXr+Cs=",
         "usagesDigest": "kxhLBUyQqFzPD7gTcndhfZnuTFxIV6taurdlSDugOWs=",
         "recordedInputs": [
-          "FILE:@@//MODULE.bazel 84c0e1901bb3d44f866ad62c2e284b998477737f144efb1aeecce908eb449fa0",
+          "FILE:@@//MODULE.bazel 4ca3a197968f6d99884f7de4ad50d4865168b479af7f57b7a28b9f042b5bf6a4",
           "FILE:@@score_sbom+//MODULE.bazel ff2d05391eeb8fdb5a9825ebc8c25d852a25e870b374c5a2c1ce96e3666fcf17"
         ],
         "generatedRepoSpecs": {

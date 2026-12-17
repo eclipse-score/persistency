@@ -43,6 +43,15 @@ bazel_dep(name = "rules_oci", version = "2.3.0", dev_dependency = True)
 bazel_dep(name = "rules_pkg", version = "1.2.0", dev_dependency = True)
 bazel_dep(name = "score_itf", version = "1.0.0", dev_dependency = True)
 bazel_dep(name = "score_qnx_unit_tests", version = "0.3.0", dev_dependency = True)
+
+# SDP 8.0.6 ships libxml2.so.16 instead of libxml2.so.2.
+single_version_override(
+    module_name = "score_qnx_unit_tests",
+    patch_strip = 1,
+    patches = ["//patches:qnx_unit_tests_sdp_8_0_6.patch"],
+    version = "0.3.0",
+)
+
 bazel_dep(name = "score_sbom", version = "0.1.2", dev_dependency = True)
 bazel_dep(name = "score_rust_policies", version = "0.0.5", dev_dependency = True)
 bazel_dep(name = "score_tools", version = "0.0.6", dev_dependency = True)

@@ -1,0 +1,23 @@
+diff --git a/src/arm64_qnx8/tools.build b/src/arm64_qnx8/tools.build
+--- a/src/arm64_qnx8/tools.build
++++ b/src/arm64_qnx8/tools.build
+@@ -38,7 +38,7 @@ libsocket.so.4
+ libssl.so.3
+ libtracelog.so.1
+ libusbdci.so.2
+-libxml2.so.2
++libxml2.so.16
+ libz.so.2
+ libzstd.so.1
+ mods-fdt.so
+diff --git a/src/x86_64_qnx8/tools.build b/src/x86_64_qnx8/tools.build
+--- a/src/x86_64_qnx8/tools.build
++++ b/src/x86_64_qnx8/tools.build
+@@ -38,6 +38,6 @@ libsocket.so.4
+ libssl.so.3
+ libtracelog.so.1
+-libxml2.so.2
++libxml2.so.16
+ libz.so
+ libz.so.2
+ qcrypto-openssl-3.so
