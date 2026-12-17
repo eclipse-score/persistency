@@ -11,4 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-exports_files(["hedron_compile_commands_env_vars.patch"])
+exports_files([
+    "hedron_compile_commands_env_vars.patch",
+    "qnx_unit_tests_sdp_8_0_6.patch",
+])
