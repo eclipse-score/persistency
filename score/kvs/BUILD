@@ -50,15 +50,8 @@ cc_library(
         "kvs_types.h",
         "kvs_value.h",
     ],
-    visibility = [
-        "//visibility:public",
-    ],
-    deps = [
-        "@score_baselibs//score/filesystem",
-        "@score_baselibs//score/json",
+    implementation_deps = [
         "@score_baselibs//score/language/futurecpp",
-        # dependency to define a backend used as fallback (could be extended by the using binary)
-        "@score_baselibs//score/mw/log:console",
         # dependency for the API usage
         "@score_baselibs//score/mw/log:frontend",
         "@score_baselibs//score/os:errno",
@@ -67,6 +60,15 @@ cc_library(
         "@score_baselibs//score/os:stdio",
         "@score_baselibs//score/os:stdlib",
         "@score_baselibs//score/os:unistd",
+    ],
+    visibility = [
+        "//visibility:public",
+    ],
+    deps = [
+        "@score_baselibs//score/filesystem",
+        "@score_baselibs//score/json",
+        # dependency to define a backend used as fallback (could be extended by the using binary)
+        "@score_baselibs//score/mw/log:console",
         "@score_baselibs//score/result",
     ],
 )
