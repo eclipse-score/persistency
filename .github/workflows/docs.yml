@@ -48,7 +48,8 @@ jobs:
       contents: read
     with:
       runner-labels: ${{ vars.runner_labels_ghub24_standard_x64 || '"ubuntu-24.04"' }}
-      bazel-target: "--lockfile_mode=error //docs:docs"
+      # The reusable workflow uploads _build at the repository root.
+      bazel-target: "--lockfile_mode=error --run_under='env DOCS_BUILD_DIR=../_build' //docs:docs"
       retention-days: 3
       tests-report-artifact: ${{ needs.cit-tests.outputs.artifact-name }}
 
