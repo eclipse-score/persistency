@@ -47,6 +47,8 @@ load("@score_tooling//third_party/lint:macros.bzl", "ruff_lint_aspect")
 
 clang_tidy_aspect = make_clang_tidy_aspect(
     binary = Label("@llvm_toolchain//:clang-tidy"),
+    # Merged implementation dependency headers otherwise broaden the filter to all headers.
+    lint_target_headers = False,
     local_configs = [
         Label("//:.clang-tidy"),
     ],

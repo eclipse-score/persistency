@@ -93,7 +93,7 @@ WarningsAsErrors: >
 # The score_cpp_policies baseline requires this setting.
 # Report diagnostics only for this repository's headers, not for external ones.
 # External headers (score/result, score/json, score/mw/log) are included with quotes.
-# The lint aspect overrides it for targets with public headers.
+# The lint aspect uses this filter instead of deriving it from dependency headers.
 HeaderFilterRegex: 'score/kvs/'
 ExtraArgsBefore:
   # The LLVM toolchain injects `-imacros .../redacted_dates.h`, redefining
