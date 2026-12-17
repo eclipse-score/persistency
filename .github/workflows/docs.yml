@@ -48,7 +48,7 @@ jobs:
       contents: read
     with:
       runner-labels: ${{ vars.runner_labels_ghub24_standard_x64 || '"ubuntu-24.04"' }}
-      bazel-target: "--lockfile_mode=error //:docs"
+      bazel-target: "--lockfile_mode=error //docs:docs"
       retention-days: 3
       tests-report-artifact: ${{ needs.cit-tests.outputs.artifact-name }}
 

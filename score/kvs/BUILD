@@ -12,16 +12,11 @@
 # *******************************************************************************
 
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
-load("@score_docs_as_code//:docs.bzl", "docs_bundle")
 
-docs_bundle(
+alias(
     name = "kvs_docs",
-    code_targets = [
-        ":kvs",
-        "//score/kvs/rust_kvs:rust_kvs",
-    ],
-    primary_need_id = "comp__persistency_kvs",
-    source_dir = "docs",
+    actual = "//score/kvs/docs:doc",
+    deprecation = "Use //score/kvs/docs:doc instead; this alias will be removed after the transition.",
     visibility = ["//visibility:public"],
 )
 
