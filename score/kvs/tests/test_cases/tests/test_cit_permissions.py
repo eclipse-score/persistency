@@ -158,9 +158,6 @@ CPP_UNREADABLE_AS_MISSING = (
     "C++ reads an unreadable optional data or defaults file like a missing file (eclipse-score/persistency#800)"
 )
 
-# Known Rust defect, eclipse-score/persistency#801.
-RUST_UNMAPPED_PERMISSION_ERROR = "Rust reports a permission error as UnmappedError (eclipse-score/persistency#801)"
-
 # Rust has no API to discard pending changes.
 RUST_NO_DISCARD = "Rust KVS has no API to reload from storage (https://github.com/eclipse-score/persistency/issues/713)"
 
@@ -315,7 +312,6 @@ class TestAccessDeniedByFilesystem(AccessScenario):
         - The step of the case fails with one error, which has the C++ error code of the case.
 
         Known defect, strict xfail: C++ reads an unreadable optional file as missing (eclipse-score/persistency#800).
-        Known defect, strict xfail: Rust reports every denied access as UnmappedError (eclipse-score/persistency#801).
         """
         assert results.return_code != PROBE_MISMATCH, f"precondition: probe result does not match: {results.stderr}"
         case = ACCESS_CASES[access]
@@ -327,8 +323,6 @@ class TestAccessDeniedByFilesystem(AccessScenario):
         if version == "cpp" and access in ("data_unreadable", "defaults_unreadable"):
             request.applymarker(pytest.mark.xfail(strict=True, reason=CPP_UNREADABLE_AS_MISSING))
         assert len(reported) == 1, f"expected '{case.failing_step}' to report one error: {results.stderr}"
-        if version == "rust":
-            request.applymarker(pytest.mark.xfail(strict=True, reason=RUST_UNMAPPED_PERMISSION_ERROR))
         assert reported == [case.errors[version]]
 
     @pytest.mark.parametrize("access", list(DENIED_ON_RESTORE_OR_DISCARD_CASES), scope="class")
@@ -353,7 +347,6 @@ class TestAccessDeniedByFilesystem(AccessScenario):
         - The step of the case returns one error, which has the C++ error code of the case.
 
         Known defect, strict xfail: C++ reads an unreadable optional file as missing (eclipse-score/persistency#800).
-        Known defect, strict xfail: Rust reports every denied access as UnmappedError (eclipse-score/persistency#801).
         """
         assert results.return_code != PROBE_MISMATCH, f"precondition: probe result does not match: {results.stderr}"
         # The scenario logs the error of the step and ends without an error, so a failure is from another step.
@@ -363,6 +356,4 @@ class TestAccessDeniedByFilesystem(AccessScenario):
         if version == "cpp" and access == "data_unreadable_on_discard":
             request.applymarker(pytest.mark.xfail(strict=True, reason=CPP_UNREADABLE_AS_MISSING))
         assert len(reported) == 1, f"expected '{case.failing_step}' to report one error, logged errors: {reported}"
-        if version == "rust":
-            request.applymarker(pytest.mark.xfail(strict=True, reason=RUST_UNMAPPED_PERMISSION_ERROR))
         assert reported == [case.errors[version]]
