@@ -114,5 +114,10 @@
     "version": "pr-866",
     "url": "https://eclipse-score.github.io/persistency/pr-866/",
     "name": "pr-866 (d96585d)"
+  },
+  {
+    "version": "pr-867",
+    "url": "https://eclipse-score.github.io/persistency/pr-867/",
+    "name": "pr-867 (3f78bdb)"
   }
 ]
