@@ -18,7 +18,7 @@ Persistency Safety Plan Formal Review Report
 .. document:: Persistency Safety Plan Formal Review
    :id: doc__persistency_safety_plan_fdr
    :status: draft
-   :version: 2
+   :version: 3
    :safety: ASIL_B
    :security: NO
    :realizes: wp__fdr_reports[version==1]
@@ -32,7 +32,7 @@ The purpose of this safety plan formal review checklist is to report status of t
 As described in :need:`wf__p_formal_rv`, the formal document review is performed by an "external" safety manager:
 
 - reviewer: Alexander Schemmel (`<https://github.com/aschemmel-tech>`_)
-- scope: the module safety plan :need:`doc__persistency_safety_plan` (version 2) including the feature safety
+- scope: the module safety plan :need:`doc__persistency_safety_plan` (version 3) including the feature safety
   work products list :need:`doc__persistency_safety_wp` and the skill check :need:`doc__persistency_codeowners`
 
 **Checklist**
@@ -78,15 +78,14 @@ See also :need:`doc_concept__wp_inspections` for further information about revie
 
         * - 4
           - Does the safety plan define all needed activities for System and SW development, integration and verification?
-          - NO
+          - YES
           - :need:`[[title]] <std_req__iso26262__management_6465>`
           - Component KVS: requirements, AoU, requirements inspection, architecture, architecture inspection, implementation,
             unit test, implementation inspection and component integration test are planned.
             Feature Persistency (:need:`doc__persistency_safety_wp`): feature request, requirements, AoU, architecture, FMEA, DFA
             and the inspections are planned. Module: safety manual, user manual (:need:`wp__module_user_manual`), module
-            verification report and release note are planned. Finding:
-
-            - :need:`wp__verification_feat_int_test` has no link to a work product ("<WP Link>").
+            verification report and release note are planned. The feature integration test
+            (:need:`wp__verification_feat_int_test`) is the Bazel test suite ``//:cit_tests``.
 
         * - 5
           - Does the safety plan define all needed activities for safety analysis and DFA?
