@@ -161,22 +161,16 @@ impl TryFrom<KvsValue> for JsonValue {
     }
 }
 
-/// tinyjson::JsonParseError -> ErrorCode::JsonParseError
+/// tinyjson::JsonParseError -> ErrorCode::JsonParserError
 impl From<JsonParseError> for ErrorCode {
-    fn from(cause: JsonParseError) -> Self {
-        error!(
-            "JSON parser error: line = {}, column = {}",
-            cause.line(),
-            cause.column()
-        );
+    fn from(_cause: JsonParseError) -> Self {
         ErrorCode::JsonParserError
     }
 }
 
-/// tinyjson::JsonGenerateError -> ErrorCode::JsonGenerateError
+/// tinyjson::JsonGenerateError -> ErrorCode::JsonGeneratorError
 impl From<JsonGenerateError> for ErrorCode {
-    fn from(cause: JsonGenerateError) -> Self {
-        error!("JSON generator error: msg = {}", cause.message());
+    fn from(_cause: JsonGenerateError) -> Self {
         ErrorCode::JsonGeneratorError
     }
 }
@@ -247,11 +241,19 @@ impl ScoreDebug for JsonBackend {
 
 impl JsonBackend {
     fn parse(s: &str) -> Result<JsonValue, ErrorCode> {
-        s.parse().map_err(ErrorCode::from)
+        s.parse::<JsonValue>()
+            .inspect_err(|e| {
+                error!("JSON parser error: line = {}, column = {}", e.line(), e.column());
+            })
+            .map_err(ErrorCode::from)
     }
 
     fn stringify(val: &JsonValue) -> Result<String, ErrorCode> {
-        val.stringify().map_err(ErrorCode::from)
+        val.stringify()
+            .inspect_err(|e| {
+                error!("JSON generator error: msg = {}", e.message());
+            })
+            .map_err(ErrorCode::from)
     }
 
     /// Rotate snapshots
@@ -345,17 +347,6 @@ impl JsonBackend {
         Ok(())
     }
 
-    /// Map an error of reading a KVS or hash file.
-    /// A missing file is `FileNotFound`, any other error (e.g. permission denied) is `read_error_code`.
-    fn read_error(error: std::io::Error, read_error_code: ErrorCode) -> ErrorCode {
-        if error.kind() == std::io::ErrorKind::NotFound {
-            ErrorCode::FileNotFound
-        } else {
-            error!("File read error: {:?}", error.to_string());
-            read_error_code
-        }
-    }
-
     pub(super) fn load(kvs_path: &Path, hash_path: &Path) -> Result<KvsMap, ErrorCode> {
         let kvs_path_str: &str = &kvs_path.to_string_lossy();
         let hash_path_str: &str = &hash_path.to_string_lossy();
@@ -364,7 +355,14 @@ impl JsonBackend {
         // Load KVS file.
         debug!("Loading KVS file: {}", kvs_path_str);
         let json_str = fs::read_to_string(kvs_path)
-            .map_err(|e| Self::read_error(e, ErrorCode::KvsFileReadError))
+            .map_err(ErrorCode::from)
+            .map_err(|e| {
+                if e == ErrorCode::UnmappedError {
+                    ErrorCode::KvsFileReadError
+                } else {
+                    e
+                }
+            })
             .inspect_err(|_| {
                 error!("Failed to load KVS file: {}", kvs_path_str);
             })?;
@@ -372,7 +370,14 @@ impl JsonBackend {
         // Load hash file.
         debug!("Loading hash file: {}", hash_path_str);
         let hash_bytes = fs::read(hash_path)
-            .map_err(|e| Self::read_error(e, ErrorCode::KvsHashFileReadError))
+            .map_err(ErrorCode::from)
+            .map_err(|e| {
+                if e == ErrorCode::UnmappedError {
+                    ErrorCode::KvsHashFileReadError
+                } else {
+                    e
+                }
+            })
             .inspect_err(|_| {
                 error!("Failed to load hash file: {}", hash_path_str);
             })?;
