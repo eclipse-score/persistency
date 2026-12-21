@@ -19,7 +19,7 @@ on:
   workflow_call:
 jobs:
   linux-sanitizers:
-    uses: eclipse-score/cicd-workflows/.github/workflows/bazel.yml@64c066ef9acfea34857b919ed8eda226e7167334 # main (2026-12-07)
+    uses: eclipse-score/cicd-workflows/.github/workflows/bazel.yml@ecf4800e588704295ed06e402857f75b698537a4 # main (2026-12-07)
     permissions:
       contents: read
     with:
