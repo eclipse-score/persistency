@@ -1440,7 +1440,8 @@
     "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_python_basics/0.3.2/MODULE.bazel": "f25490f64035a0e3a0d53ad9cb6164e8325ce6cf2a7ee68c6ae153840cb2497e",
     "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_python_basics/0.3.4/MODULE.bazel": "53bd16dfbb1fb8ecf6822fb26f9f4e8333bac7b14d12bb02bf84078063820a31",
     "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_qnx_unit_tests/0.3.0/MODULE.bazel": "1e4737455108eaf6e482b6cedc2c588b4935c4ec8efcd1c53d81e0dd765247a3",
-    "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_qnx_unit_tests/0.3.0/source.json": "07c574f14574ba2cb46fd84eb28600f44599a2c29e1023dbdb777985ee4b80c0",
+    "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_qnx_unit_tests/0.4.0/MODULE.bazel": "66491f7450285cbb1d0003672ac53aea4604d1a86d978ae20be9a7daf6ecd4af",
+    "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_qnx_unit_tests/0.4.0/source.json": "ae814638ead1fa0259e828415e6c411c40f20ac0dab8bdec6d2ef2a8c69f90c2",
     "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_rules_imagefs/0.0.3/MODULE.bazel": "d87fcd3485438284fa96d6a5a81923d6b6672468947423517cc43c4d7692ca6a",
     "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_rules_imagefs/0.2.1/MODULE.bazel": "99b13b21ac6ba1e0d26389903385ee8b5cd223371b3b60ce88f9bde0124e9800",
     "https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/modules/score_rules_imagefs/0.2.1/source.json": "264751fa8604adf6809ed4cffef7446e09fa8faef45b336a1607278b93e00592",
@@ -3827,7 +3828,7 @@
         "bzlTransitiveDigest": "yMILe7GNX3N4kgmmSNIrsQpVM1BLB+E8wku7GCXr+Cs=",
         "usagesDigest": "kxhLBUyQqFzPD7gTcndhfZnuTFxIV6taurdlSDugOWs=",
         "recordedInputs": [
-          "FILE:@@//MODULE.bazel c56e6c16a6de1fd5f86daaa293e0e1d27d20d6f14e5f13cd76440085da8175c3",
+          "FILE:@@//MODULE.bazel 4e3902e6e10d8765446d8f977e30f7cef61988220f2f1ef1968f22131b641940",
           "FILE:@@score_sbom+//MODULE.bazel ff2d05391eeb8fdb5a9825ebc8c25d852a25e870b374c5a2c1ce96e3666fcf17"
         ],
         "generatedRepoSpecs": {
