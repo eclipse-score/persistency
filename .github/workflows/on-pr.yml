@@ -19,7 +19,7 @@ on:
 
 jobs:
   common:
-    uses: eclipse-score/cicd-workflows/.github/workflows/on-pr.yml@64c066ef9acfea34857b919ed8eda226e7167334 # main (2026-12-07)
+    uses: eclipse-score/cicd-workflows/.github/workflows/on-pr.yml@ecf4800e588704295ed06e402857f75b698537a4 # main (2026-12-07)
     with:
       runner-labels: ${{ vars.runner_labels_ghub24_standard_x64 || '"ubuntu-24.04"' }}
       require-bzlmod-lock: true
