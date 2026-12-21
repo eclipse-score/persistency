@@ -13,7 +13,7 @@
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
-#include <unistd.h>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -39,6 +39,49 @@ using score::filesystem::Perms;
 
 /// @brief Expected permissions of KVS JSON and hash files: 0640.
 constexpr Perms kExpectedFilePermissions{Perms::kReadUser | Perms::kWriteUser | Perms::kReadGroup};
+
+/// @brief Expected permissions of KVS storage directories: 01750 (sticky bit set).
+constexpr Perms kExpectedDirPermissions{Perms::kReadWriteExecUser | Perms::kReadGroup | Perms::kExecGroup |
+                                        Perms::kSticky};
+
+/// @brief Makes every call of a NiceMock StatMock run the production implementation.
+///
+/// Only the calls a test sets an EXPECT_CALL for fail, the rest of the KVS flow (e.g. IsDirectory()) works as usual.
+/// @param stat_mock The mock to forward; it is registered as the Stat instance of the test.
+/// @param production The production implementation; it must outlive the mock.
+void ForwardStatToProduction(::testing::NiceMock<score::os::StatMock>& stat_mock, score::os::Stat& production)
+{
+    ON_CALL(stat_mock, stat(::testing::_, ::testing::_, ::testing::_))
+        .WillByDefault([&production](const char* file, score::os::StatBuffer& buf, bool resolve_symlinks) {
+            return production.stat(file, buf, resolve_symlinks);
+        });
+    ON_CALL(stat_mock, fstat(::testing::_, ::testing::_))
+        .WillByDefault([&production](const std::int32_t fd, score::os::StatBuffer& buf) {
+            return production.fstat(fd, buf);
+        });
+    ON_CALL(stat_mock, mkdir(::testing::_, ::testing::_))
+        .WillByDefault([&production](const char* path, const score::os::Stat::Mode mode) {
+            return production.mkdir(path, mode);
+        });
+    ON_CALL(stat_mock, chmod(::testing::_, ::testing::_))
+        .WillByDefault([&production](const char* path, const score::os::Stat::Mode mode) {
+            return production.chmod(path, mode);
+        });
+    ON_CALL(stat_mock, fchmod(::testing::_, ::testing::_))
+        .WillByDefault([&production](const std::int32_t fd, const score::os::Stat::Mode mode) {
+            return production.fchmod(fd, mode);
+        });
+    ON_CALL(stat_mock, umask(::testing::_)).WillByDefault([&production](const score::os::Stat::Mode mask) {
+        return production.umask(mask);
+    });
+    ON_CALL(stat_mock, fchmodat(::testing::_, ::testing::_, ::testing::_, ::testing::_))
+        .WillByDefault([&production](const std::int32_t fd,
+                                     const char* path,
+                                     const score::os::Stat::Mode mode,
+                                     const bool resolve_symlinks) {
+            return production.fchmodat(fd, path, mode, resolve_symlinks);
+        });
+}
 
 /// @brief Storage limit used by the max-size tests.
 ///
@@ -1467,17 +1510,63 @@ TEST(kvs_write_json_data, write_json_data_success)
 TEST(kvs_write_json_data, write_json_data_filesystem_failure)
 {
     PrepareEnvironment();
-    // Test CreateDirectories fails and keeps the previous files.
-    const score::filesystem::Path json_path{kKvsPrefix + ".json"};
-    const score::filesystem::Path hash_path{kKvsPrefix + ".hash"};
-    const std::string previous_hash{FileContent(hash_path)};
-    auto kvs_handle{OpenTestKvsWithNewKey()};
-    auto& kvs{*kvs_handle};
+    // Test creating a really missing working directory fails and does not create it.
+    const std::string missing_dir{kDataDir + "missing/"};
+    auto kvs_handle{KvsBuilder{kInstanceId}
+                        .Snapshot(kSnapshotId)
+                        .Defaults(KvsDefaults::kOptional)
+                        .KvsLoad(KvsLoad::kOptional)
+                        .WorkingDir(missing_dir)
+                        .SnapshotMaxCount(0U)
+                        .Build()};
+    ASSERT_TRUE(kvs_handle);
+    auto& kvs{*kvs_handle.value()};
+    const auto production_stat{score::os::Stat::Default()};
 
     {
         score::os::MockGuard<::testing::NiceMock<score::os::StatMock>> stat_mock;
+        ForwardStatToProduction(*stat_mock, *production_stat);
+        // CreateDirectories() retries mkdir(), so every attempt has to fail.
         EXPECT_CALL(*stat_mock, mkdir(::testing::_, ::testing::_))
-            .WillOnce(::testing::Return(score::cpp::make_unexpected(score::os::Error::createFromErrno(EACCES))));
+            .WillRepeatedly(::testing::Return(score::cpp::make_unexpected(score::os::Error::createFromErrno(EACCES))));
+        auto result{kvs.Flush()};
+        ASSERT_FALSE(result);
+        EXPECT_EQ(result.error(), ErrorCode::kPhysicalStorageFailure);
+    }
+
+    EXPECT_FALSE(FileExists(score::filesystem::Path{missing_dir}));
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_write_json_data, write_json_data_dir_check_failure)
+{
+    PrepareEnvironment();
+    // Test a failing existence check of the KVS directory fails the write before any file is created.
+    const score::filesystem::Path json_path{kKvsPrefix + ".json"};
+    const score::filesystem::Path hash_path{kKvsPrefix + ".hash"};
+    const score::filesystem::Path json_tmp_path{kKvsPrefix + ".json.tmp"};
+    const score::filesystem::Path hash_tmp_path{kKvsPrefix + ".hash.tmp"};
+    const score::filesystem::Path dir_path{json_path.ParentPath()};
+    const std::string dir_native{dir_path.Native()};
+    const std::string previous_hash{FileContent(hash_path)};
+    auto kvs_handle{OpenTestKvsWithNewKey()};
+    auto& kvs{*kvs_handle};
+    const auto production_stat{score::os::Stat::Default()};
+
+    {
+        score::os::MockGuard<::testing::NiceMock<score::os::StatMock>> stat_mock;
+        ForwardStatToProduction(*stat_mock, *production_stat);
+        // Declared after the forwarding defaults, so it takes precedence for the KVS directory only.
+        ON_CALL(*stat_mock,
+                stat(::testing::Truly([&dir_native](const char* file) {
+                         return dir_native == file;
+                     }),
+                     ::testing::_,
+                     ::testing::_))
+            .WillByDefault(::testing::Return(score::cpp::make_unexpected(score::os::Error::createFromErrno(EACCES))));
+        // A failed status check must not lead to directory creation.
+        EXPECT_CALL(*stat_mock, mkdir(::testing::_, ::testing::_)).Times(0);
         auto result{kvs.Flush()};
         ASSERT_FALSE(result);
         EXPECT_EQ(result.error(), ErrorCode::kPhysicalStorageFailure);
@@ -1485,6 +1574,8 @@ TEST(kvs_write_json_data, write_json_data_filesystem_failure)
 
     EXPECT_EQ(FileContent(json_path), kKvsJson);
     EXPECT_EQ(FileContent(hash_path), previous_hash);
+    EXPECT_FALSE(FileExists(json_tmp_path));
+    EXPECT_FALSE(FileExists(hash_tmp_path));
 
     CleanupEnvironment();
 }
@@ -1524,9 +1615,11 @@ TEST(kvs_write_json_data, write_json_data_set_permissions_failure)
     const std::string previous_hash{FileContent(hash_path)};
     auto kvs_handle{OpenTestKvsWithNewKey()};
     auto& kvs{*kvs_handle};
+    const auto production_stat{score::os::Stat::Default()};
 
     {
         score::os::MockGuard<::testing::NiceMock<score::os::StatMock>> stat_mock;
+        ForwardStatToProduction(*stat_mock, *production_stat);
         EXPECT_CALL(*stat_mock,
                     fchmod(::testing::_,
                            score::os::Stat::Mode::kReadUser | score::os::Stat::Mode::kWriteUser |
@@ -1810,6 +1903,99 @@ TEST(kvs_flush, flush_failure_json_writer)
     auto result{kvs.value()->Flush()};
     EXPECT_FALSE(result);
     EXPECT_EQ(result.error(), ErrorCode::kJsonGeneratorError);
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_flush, flush_creates_missing_dirs_with_01750_ignoring_umask)
+{
+    PrepareEnvironment();
+    // Test Flush() creates a missing working directory and its missing parent with 01750 (sticky bit set), regardless
+    // of umask.
+    using Mode = score::os::Stat::Mode;
+    const std::string nested_root{kDataDir + "nested/"};
+    const score::filesystem::Path parent_path{nested_root + "a"};
+    const score::filesystem::Path working_path{nested_root + "a/b"};
+
+    for (const Mode umask : {Mode::kNone, Mode::kReadWriteExecGroup | Mode::kReadWriteExecOthers})
+    {
+        auto kvs{KvsBuilder{kInstanceId}
+                     .Snapshot(kSnapshotId)
+                     .Defaults(KvsDefaults::kOptional)
+                     .KvsLoad(KvsLoad::kOptional)
+                     .WorkingDir(nested_root + "a/b/")
+                     .SnapshotMaxCount(0U)
+                     .Build()};
+        ASSERT_TRUE(kvs);
+
+        const auto previous_umask{score::os::Stat::instance().umask(umask)};
+        ASSERT_TRUE(previous_umask.has_value());
+        const auto result{kvs.value()->Flush()};
+        score::cpp::ignore = score::os::Stat::instance().umask(previous_umask.value());
+
+        ASSERT_TRUE(result);
+        EXPECT_EQ(FilePermissions(parent_path), static_cast<std::uint32_t>(kExpectedDirPermissions));
+        EXPECT_EQ(FilePermissions(working_path), static_cast<std::uint32_t>(kExpectedDirPermissions));
+        EXPECT_TRUE(FileExists(score::filesystem::Path{nested_root + "a/b/kvs_3_0.json"}));
+        EXPECT_EQ(FilePermissions(score::filesystem::Path{nested_root + "a/b/kvs_3_0.json"}),
+                  static_cast<std::uint32_t>(kExpectedFilePermissions));
+
+        CleanupEnvironment(nested_root);
+    }
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_flush, flush_keeps_mode_of_existing_dir)
+{
+    PrepareEnvironment();
+    // Test Flush() uses an existing directory as it is, its 0755 mode is not changed.
+    const score::filesystem::Path existing_path{kDataDir + "existing"};
+    constexpr Perms kDirMode755{Perms::kReadWriteExecUser | Perms::kReadGroup | Perms::kExecGroup | Perms::kReadOthers |
+                                Perms::kExecOthers};
+    const auto fs{RealFilesystem()};
+    ASSERT_TRUE(fs.standard->CreateDirectory(existing_path));
+    ASSERT_TRUE(fs.standard->Permissions(existing_path, kDirMode755));
+    ASSERT_EQ(FilePermissions(existing_path), static_cast<std::uint32_t>(kDirMode755));
+
+    auto kvs{KvsBuilder{kInstanceId}
+                 .Snapshot(kSnapshotId)
+                 .Defaults(KvsDefaults::kOptional)
+                 .KvsLoad(KvsLoad::kOptional)
+                 .WorkingDir(kDataDir + "existing/")
+                 .SnapshotMaxCount(0U)
+                 .Build()};
+    ASSERT_TRUE(kvs);
+
+    ASSERT_TRUE(kvs.value()->Flush());
+    EXPECT_EQ(FilePermissions(existing_path), static_cast<std::uint32_t>(kDirMode755));
+    EXPECT_EQ(FilePermissions(score::filesystem::Path{kDataDir + "existing/kvs_3_0.json"}),
+              static_cast<std::uint32_t>(kExpectedFilePermissions));
+
+    CleanupEnvironment();
+}
+
+TEST(kvs_flush, flush_failure_working_dir_is_regular_file)
+{
+    PrepareEnvironment();
+    // Test Flush() fails when the last component of the working directory is an existing regular file. The existence
+    // check succeeds for the file, so no directory is created and the temporary file write fails instead.
+    const std::string file_path{kDataDir + "not_a_dir"};
+    std::ofstream{file_path} << "data";
+
+    auto kvs{KvsBuilder{kInstanceId}
+                 .Snapshot(kSnapshotId)
+                 .Defaults(KvsDefaults::kOptional)
+                 .KvsLoad(KvsLoad::kOptional)
+                 .WorkingDir(file_path)
+                 .SnapshotMaxCount(0U)
+                 .Build()};
+    ASSERT_TRUE(kvs);
+
+    auto result{kvs.value()->Flush()};
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error(), ErrorCode::kPhysicalStorageFailure);
+    EXPECT_EQ(FileContent(score::filesystem::Path{file_path}), "data");
 
     CleanupEnvironment();
 }

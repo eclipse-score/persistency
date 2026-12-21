@@ -87,7 +87,7 @@ jobs:
       # Needs bazel on PATH: the action resolves `bazel info install_base`.
       - name: Unblock user namespaces for the Linux sandbox
         if: inputs.bazel-asset-targets != ''
-        uses: eclipse-score/cicd-actions/unblock-user-namespace-for-linux-sandbox@4fdde5def641bad3e555d5e4e2b6a64520b952df # main (2026-11-25)
+        uses: eclipse-score/cicd-actions/unblock-user-namespace-for-linux-sandbox@58d263ee1b8fcfed3201b934803ab161369fcbe8 # main (2026-11-25)
 
       - name: Build Bazel assets
         if: inputs.bazel-asset-targets != ''
