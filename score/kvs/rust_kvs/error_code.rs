@@ -12,7 +12,7 @@
 // *******************************************************************************
 extern crate alloc;
 
-use crate::log::{error, ScoreDebug};
+use crate::log::ScoreDebug;
 use alloc::string::FromUtf8Error;
 use core::array::TryFromSliceError;
 
@@ -94,34 +94,27 @@ pub enum ErrorCode {
 
 impl From<std::io::Error> for ErrorCode {
     fn from(cause: std::io::Error) -> Self {
-        let kind = cause.kind();
-        match kind {
+        match cause.kind() {
             std::io::ErrorKind::NotFound => ErrorCode::FileNotFound,
-            _ => {
-                error!("Unmapped IO error: {:?}", kind.to_string());
-                ErrorCode::UnmappedError
-            },
+            _ => ErrorCode::UnmappedError,
         }
     }
 }
 
 impl From<FromUtf8Error> for ErrorCode {
-    fn from(cause: FromUtf8Error) -> Self {
-        error!("Conversion from UTF-8 failed: {:#?}", cause);
+    fn from(_cause: FromUtf8Error) -> Self {
         ErrorCode::ConversionFailed
     }
 }
 
 impl From<TryFromSliceError> for ErrorCode {
-    fn from(cause: TryFromSliceError) -> Self {
-        error!("Conversion from slice failed: {:#?}", cause);
+    fn from(_cause: TryFromSliceError) -> Self {
         ErrorCode::ConversionFailed
     }
 }
 
 impl From<Vec<u8>> for ErrorCode {
-    fn from(cause: Vec<u8>) -> Self {
-        error!("Conversion from vector of u8 failed: {:#?}", cause);
+    fn from(_cause: Vec<u8>) -> Self {
         ErrorCode::ConversionFailed
     }
 }

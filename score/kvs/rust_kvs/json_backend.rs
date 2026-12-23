@@ -161,22 +161,16 @@ impl TryFrom<KvsValue> for JsonValue {
     }
 }
 
-/// tinyjson::JsonParseError -> ErrorCode::JsonParseError
+/// tinyjson::JsonParseError -> ErrorCode::JsonParserError
 impl From<JsonParseError> for ErrorCode {
-    fn from(cause: JsonParseError) -> Self {
-        error!(
-            "JSON parser error: line = {}, column = {}",
-            cause.line(),
-            cause.column()
-        );
+    fn from(_cause: JsonParseError) -> Self {
         ErrorCode::JsonParserError
     }
 }
 
-/// tinyjson::JsonGenerateError -> ErrorCode::JsonGenerateError
+/// tinyjson::JsonGenerateError -> ErrorCode::JsonGeneratorError
 impl From<JsonGenerateError> for ErrorCode {
-    fn from(cause: JsonGenerateError) -> Self {
-        error!("JSON generator error: msg = {}", cause.message());
+    fn from(_cause: JsonGenerateError) -> Self {
         ErrorCode::JsonGeneratorError
     }
 }
@@ -247,11 +241,19 @@ impl ScoreDebug for JsonBackend {
 
 impl JsonBackend {
     fn parse(s: &str) -> Result<JsonValue, ErrorCode> {
-        s.parse().map_err(ErrorCode::from)
+        s.parse::<JsonValue>()
+            .inspect_err(|e| {
+                error!("JSON parser error: line = {}, column = {}", e.line(), e.column());
+            })
+            .map_err(ErrorCode::from)
     }
 
     fn stringify(val: &JsonValue) -> Result<String, ErrorCode> {
-        val.stringify().map_err(ErrorCode::from)
+        val.stringify()
+            .inspect_err(|e| {
+                error!("JSON generator error: msg = {}", e.message());
+            })
+            .map_err(ErrorCode::from)
     }
 
     /// Rotate snapshots
@@ -261,7 +263,8 @@ impl JsonBackend {
     ///
     /// # Return Values
     ///   * Ok: Rotation successful, also if no rotation was needed
-    ///   * `ErrorCode::UnmappedError`: Unmapped error
+    ///   * `ErrorCode::IntegrityCorrupted`: KVS or hash file of a snapshot is missing
+    ///   * `ErrorCode::PhysicalStorageFailure`: A snapshot file could not be renamed
     fn snapshot_rotate(&self, instance_id: InstanceId) -> Result<(), ErrorCode> {
         for idx in (1..self.snapshot_max_count()).rev() {
             let old_snapshot_id = SnapshotId(idx - 1);
@@ -299,11 +302,24 @@ impl JsonBackend {
                 instance_id, old_snapshot_id, new_snapshot_id
             );
 
-            fs::rename(hash_path_old, hash_path_new)?;
-            fs::rename(snap_path_old, snap_path_new)?;
+            Self::rename_snapshot_file(&hash_path_old, &hash_path_new)?;
+            Self::rename_snapshot_file(&snap_path_old, &snap_path_new)?;
         }
 
         Ok(())
+    }
+
+    /// Move a snapshot file to the next snapshot slot.
+    fn rename_snapshot_file(old_path: &Path, new_path: &Path) -> Result<(), ErrorCode> {
+        fs::rename(old_path, new_path).map_err(|e| {
+            error!(
+                "Failed to rename snapshot file: {} -> {}, error: {:?}",
+                old_path.to_string_lossy().as_ref(),
+                new_path.to_string_lossy().as_ref(),
+                e.to_string()
+            );
+            ErrorCode::PhysicalStorageFailure
+        })
     }
 
     /// Check path extensions are correct.
@@ -338,15 +354,33 @@ impl JsonBackend {
 
         // Load KVS file.
         debug!("Loading KVS file: {}", kvs_path_str);
-        let json_str = fs::read_to_string(kvs_path).inspect_err(|_| {
-            error!("Failed to load KVS file: {}", kvs_path_str);
-        })?;
+        let json_str = fs::read_to_string(kvs_path)
+            .map_err(ErrorCode::from)
+            .map_err(|e| {
+                if e == ErrorCode::UnmappedError {
+                    ErrorCode::KvsFileReadError
+                } else {
+                    e
+                }
+            })
+            .inspect_err(|_| {
+                error!("Failed to load KVS file: {}", kvs_path_str);
+            })?;
 
         // Load hash file.
         debug!("Loading hash file: {}", hash_path_str);
-        let hash_bytes = fs::read(hash_path).inspect_err(|_| {
-            error!("Failed to load hash file: {}", hash_path_str);
-        })?;
+        let hash_bytes = fs::read(hash_path)
+            .map_err(ErrorCode::from)
+            .map_err(|e| {
+                if e == ErrorCode::UnmappedError {
+                    ErrorCode::KvsHashFileReadError
+                } else {
+                    e
+                }
+            })
+            .inspect_err(|_| {
+                error!("Failed to load hash file: {}", hash_path_str);
+            })?;
 
         // Perform hash check.
         debug!(
@@ -1705,6 +1739,49 @@ mod json_backend_tests {
             .is_err_and(|e| e == ErrorCode::FileNotFound));
     }
 
+    /// Remove all permissions of `path`.
+    /// Returns false if the file can still be read, e.g. by a privileged user (root, `CAP_DAC_READ_SEARCH`).
+    fn make_unreadable(path: &Path) -> bool {
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o000)).unwrap();
+        std::fs::read(path).is_err()
+    }
+
+    #[cfg_attr(miri, ignore)]
+    #[test]
+    fn test_load_kvs_unreadable() {
+        // Given: the KVS file cannot be read.
+        let dir = tempdir().unwrap();
+        let backend = single_snapshot_backend(dir.path());
+        let (kvs_path, _hash_path) = create_kvs_files(&backend);
+        if !make_unreadable(&kvs_path) {
+            return;
+        }
+
+        // When: the KVS is loaded.
+        let result = backend.load_kvs(INSTANCE_ID, SNAPSHOT_ID);
+
+        // Then: the read error of the KVS file is reported.
+        assert!(result.is_err_and(|e| e == ErrorCode::KvsFileReadError));
+    }
+
+    #[cfg_attr(miri, ignore)]
+    #[test]
+    fn test_load_hash_unreadable() {
+        // Given: the hash file cannot be read.
+        let dir = tempdir().unwrap();
+        let backend = single_snapshot_backend(dir.path());
+        let (_kvs_path, hash_path) = create_kvs_files(&backend);
+        if !make_unreadable(&hash_path) {
+            return;
+        }
+
+        // When: the KVS is loaded.
+        let result = backend.load_kvs(INSTANCE_ID, SNAPSHOT_ID);
+
+        // Then: the read error of the hash file is reported.
+        assert!(result.is_err_and(|e| e == ErrorCode::KvsHashFileReadError));
+    }
+
     #[test]
     fn test_load_hash_invalid_extension() {
         let dir = tempdir().unwrap();
@@ -2292,6 +2369,28 @@ mod kvs_backend_tests {
         // Flush again.
         let result = backend.flush(instance_id, &kvs_map);
         assert!(result.is_err_and(|e| e == ErrorCode::IntegrityCorrupted));
+    }
+
+    #[test]
+    fn test_flush_rename_error_physical_storage_failure() {
+        // Given: current KVS and snapshot 1 are written,
+        // and the KVS file path of snapshot 2 is occupied by a non-empty directory, so snapshot 1 cannot be moved there.
+        let dir = tempdir().unwrap();
+        let backend = JsonBackendBuilder::new().working_dir(dir.path().to_path_buf()).build();
+        let instance_id = InstanceId(1);
+        let kvs_map = KvsMap::from([("key".to_string(), KvsValue::from("value"))]);
+        backend.flush(instance_id, &kvs_map).unwrap();
+        backend.flush(instance_id, &kvs_map).unwrap();
+        let blocked_path = backend.kvs_file_path(instance_id, SnapshotId(2));
+        fs::create_dir(&blocked_path).unwrap();
+        fs::write(blocked_path.join("file"), "data").unwrap();
+
+        // When: flush is called.
+        let result = backend.flush(instance_id, &kvs_map);
+        fs::remove_dir_all(&blocked_path).unwrap();
+
+        // Then: flush fails with the storage error.
+        assert!(result.is_err_and(|e| e == ErrorCode::PhysicalStorageFailure));
     }
 
     #[test]

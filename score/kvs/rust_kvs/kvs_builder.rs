@@ -33,8 +33,7 @@ pub(crate) struct KvsData {
 }
 
 impl From<PoisonError<MutexGuard<'_, KvsData>>> for ErrorCode {
-    fn from(cause: PoisonError<MutexGuard<'_, KvsData>>) -> Self {
-        error!("KVS data lock failed: {:?}", cause);
+    fn from(_cause: PoisonError<MutexGuard<'_, KvsData>>) -> Self {
         ErrorCode::MutexLockFailed
     }
 }
@@ -52,8 +51,7 @@ static KVS_POOL: LazyLock<Mutex<[Option<KvsInner>; KVS_MAX_INSTANCES]>> =
     LazyLock::new(|| Mutex::new([const { None }; KVS_MAX_INSTANCES]));
 
 impl From<PoisonError<MutexGuard<'_, [Option<KvsInner>; KVS_MAX_INSTANCES]>>> for ErrorCode {
-    fn from(cause: PoisonError<MutexGuard<'_, [Option<KvsInner>; KVS_MAX_INSTANCES]>>) -> Self {
-        error!("KVS instance pool lock failed: {:?}", cause);
+    fn from(_cause: PoisonError<MutexGuard<'_, [Option<KvsInner>; KVS_MAX_INSTANCES]>>) -> Self {
         ErrorCode::MutexLockFailed
     }
 }
