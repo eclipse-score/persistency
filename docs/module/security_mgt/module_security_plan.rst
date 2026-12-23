@@ -18,7 +18,7 @@ Persistency Security Plan
 .. document:: Persistency Security Plan
    :id: doc__persistency_security_plan
    :status: valid
-   :version: 2
+   :version: 3
    :safety: ASIL_B
    :security: YES
    :realizes: wp__module_security_plan[version==1]
@@ -45,7 +45,7 @@ Security Management Roles
           - Assignee
 
         * - Security Manager
-          - Karthik Vanka
+          - :need:`rl__security_manager` of the S-CORE project (no module-specific assignment yet)
 
         * - Module Project Manager (= Feature team lead)
           - Uwe Maucher
