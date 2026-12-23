@@ -186,11 +186,6 @@ VALUES_AFTER_FAILED_FLUSH = {
     "replace": {"kept": 1, "overwritten": 2, "added": 3, "generation": 3, "non_finite": 4},
 }
 
-# Known Rust defect, eclipse-score/persistency#771.
-RUST_FLUSH_ROTATES_BEFORE_SERIALIZE = (
-    "Rust flush rotates the snapshot files before it serializes the data (eclipse-score/persistency#771)"
-)
-
 
 def kvs_parameters(temp_dir: Path, **extra: Any) -> dict[str, Any]:
     return {"kvs_parameters": {"instance_id": INSTANCE_ID, "dir": str(temp_dir), **extra}}
@@ -687,9 +682,7 @@ class TestFailedFlushKeepsPersistedData(CommonScenario):
     def test_config(self, temp_dir: Path, after_failure: str) -> dict[str, Any]:
         return {**kvs_parameters(temp_dir), "after_failure": after_failure}
 
-    def test_storage_files_unchanged(
-        self, request: pytest.FixtureRequest, version: str, results: ScenarioResult, logs_info_level: LogContainer
-    ):
+    def test_storage_files_unchanged(self, version: str, results: ScenarioResult, logs_info_level: LogContainer):
         """
         Checks that the failed flush changes no storage file.
 
@@ -704,9 +697,6 @@ class TestFailedFlushKeepsPersistedData(CommonScenario):
         - Precondition: set of NaN succeeds, flush fails with the JSON generator error.
         - Before the failed flush, "kvs_1_0" exists with its hash file (Rust also has "kvs_1_1").
         - After the failed flush, the same storage files exist with the same fingerprints.
-
-        Known Rust defect: flush rotates snapshots before it serializes, so a failed flush loses kvs_1_0.
-        Rust cases are strict xfail (eclipse-score/persistency#771).
         """
         check_flush_failed(version, results, logs_info_level)
         storage_file = re.compile(rf"kvs_{INSTANCE_ID}_\d+\.(json|hash)")
@@ -727,13 +717,10 @@ class TestFailedFlushKeepsPersistedData(CommonScenario):
         # C++ flush writes only the current storage. Rust also has snapshot 1 after three flushes.
         expected_before = set(STORAGE) if version == "cpp" else {*STORAGE, SNAPSHOT_DATA_FILE, SNAPSHOT_HASH_FILE}
         assert expected_before <= before.keys(), f"storage before: {before}"
-        if version == "rust":
-            request.applymarker(pytest.mark.xfail(strict=True, reason=RUST_FLUSH_ROTATES_BEFORE_SERIALIZE))
         assert after == before, "storage files changed by the failed flush"
 
     def test_values_loaded_after_restart(
         self,
-        request: pytest.FixtureRequest,
         target: Target,
         target_path: Path,
         temp_dir: Path,
@@ -755,15 +742,10 @@ class TestFailedFlushKeepsPersistedData(CommonScenario):
         - Precondition: set of NaN succeeds, flush fails with the JSON generator error.
         - "end": the new process loads the data from before the failed flush.
         - "replace": the new process loads all changes of the failed flush and "non_finite" = 4.
-
-        Known Rust defect: flush rotates snapshots before it serializes, so a failed flush loses kvs_1_0.
-        The Rust "end" case is strict xfail (eclipse-score/persistency#771).
         """
         check_flush_failed(version, results, logs_info_level)
 
         config = kvs_parameters(temp_dir, kvs_load="required")
         restart = run_named_scenario(target, target_path, "cit.persistency.stored_values", config, execution_timeout)
-        if (after_failure, version) == ("end", "rust"):
-            request.applymarker(pytest.mark.xfail(strict=True, reason=RUST_FLUSH_ROTATES_BEFORE_SERIALIZE))
         assert restart.return_code == ResultCode.SUCCESS, restart.stderr
         assert stored_values(restart, target_path) == VALUES_AFTER_FAILED_FLUSH[after_failure]
