@@ -318,7 +318,7 @@ impl KvsBuilder {
 mod kvs_builder_tests {
     // Tests reuse JSON backend to ensure valid load/save behavior.
     use crate::error_code::ErrorCode;
-    use crate::json_backend::{JsonBackend, JsonBackendBuilder};
+    use crate::json_backend::JsonBackendBuilder;
     use crate::kvs_api::{InstanceId, KvsApi, KvsDefaults, KvsLoad, SnapshotId};
     use crate::kvs_backend::KvsBackend;
     use crate::kvs_builder::{KvsBuilder, KVS_MAX_INSTANCES, KVS_POOL};
@@ -634,14 +634,19 @@ mod kvs_builder_tests {
         ])
     }
 
-    /// Generate and store file containing example default values.
-    /// There is no public writer for the defaults file, so this helper calls `save` directly.
+    /// Generate and store files containing example default values in an empty `working_dir`.
     fn create_defaults_file(working_dir: &Path, instance_id: InstanceId) -> Result<(), ErrorCode> {
         let backend = JsonBackendBuilder::new().working_dir(working_dir.to_path_buf()).build();
-        let defaults_file_path = backend.defaults_file_path(instance_id);
-        let defaults_hash_file_path = backend.defaults_hash_file_path(instance_id);
-
-        JsonBackend::save(&example_defaults(), &defaults_file_path, &defaults_hash_file_path)?;
+        assert_eq!(backend.snapshot_count(instance_id), 0);
+        backend.flush(instance_id, &example_defaults())?;
+        std::fs::rename(
+            backend.kvs_file_path(instance_id, SnapshotId(0)),
+            backend.defaults_file_path(instance_id),
+        )?;
+        std::fs::rename(
+            backend.hash_file_path(instance_id, SnapshotId(0)),
+            backend.defaults_hash_file_path(instance_id),
+        )?;
 
         Ok(())
     }
