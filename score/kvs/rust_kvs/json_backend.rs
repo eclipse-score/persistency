@@ -505,22 +505,20 @@ impl JsonBackend {
     }
 
     /// Convert `kvs_map` to JSON text and compute its hash, without accessing any file.
-    fn serialize(kvs_map: &KvsMap, kvs_path: &Path) -> Result<(String, [u8; 4]), ErrorCode> {
-        let kvs_path_str: &str = &kvs_path.to_string_lossy();
-
+    fn serialize(kvs_map: &KvsMap) -> Result<(String, [u8; 4]), ErrorCode> {
         // Cast from `KvsValue` to `JsonValue`.
-        debug!("Converting KVS values to JSON values: {}", kvs_path_str);
+        debug!("Converting KVS values to JSON values");
         let kvs_value = KvsValue::Object(kvs_map.clone());
         let json_value = JsonValue::try_from(kvs_value)?;
 
         // Stringify `JsonValue`.
-        debug!("Stringifying KVS file: {}", kvs_path_str);
+        debug!("Stringifying KVS values");
         let json_str = Self::stringify(&json_value).inspect_err(|_| {
-            error!("Failed to stringify KVS file content: {}", kvs_path_str);
+            error!("Failed to stringify KVS values");
         })?;
 
         // Generate hash.
-        debug!("Generating KVS hash, KVS file: {}", kvs_path_str);
+        debug!("Generating hash of KVS values");
         let hash = adler32::RollingAdler32::from_buffer(json_str.as_bytes()).hash();
         Ok((json_str, hash.to_be_bytes()))
     }
@@ -624,7 +622,7 @@ impl KvsBackend for JsonBackend {
         // Serialize and write the temporary files before rotating.
         // A value that cannot be stored or a failed write then leaves all storage files unchanged.
         debug!("Saving snapshot: instance={}, snapshot={}", instance_id, snapshot_id);
-        let (kvs_tmp_path, hash_tmp_path) = Self::serialize(kvs_map, &kvs_path)
+        let (kvs_tmp_path, hash_tmp_path) = Self::serialize(kvs_map)
             .and_then(|(json_str, hash)| Self::write_temp_files(&json_str, &hash, &kvs_path, &hash_path))
             .inspect_err(|e| {
                 error!(
@@ -643,7 +641,12 @@ impl KvsBackend for JsonBackend {
             .inspect_err(|_| {
                 let _ = fs::remove_file(&hash_tmp_path);
             })
-            .and_then(|()| Self::commit_temp_file(&hash_tmp_path, &hash_path))
+            .and_then(|()| {
+                // A KVS file without its hash file cannot be loaded and fails the rotation of the next flush.
+                Self::commit_temp_file(&hash_tmp_path, &hash_path).inspect_err(|_| {
+                    let _ = fs::remove_file(&kvs_path);
+                })
+            })
             .and_then(|()| Self::sync_parent_dir(&kvs_path))
             .inspect_err(|e| {
                 error!(
@@ -2390,17 +2393,17 @@ mod kvs_backend_tests {
         let instance_id = InstanceId(1);
         let last_generation = flush_all_slots(&backend, instance_id);
         let files_before = read_dir_files(&dir_path);
-        let kvs_tmp_path = dir_path.join("kvs_1_0.json.tmp");
+        let kvs_tmp_path = JsonBackend::temp_file_path(&backend.kvs_file_path(instance_id, SnapshotId(0)));
         fs::create_dir(&kvs_tmp_path).unwrap();
         fs::write(kvs_tmp_path.join("file"), "data").unwrap();
 
         // When: flush is called.
         let kvs_map = KvsMap::from([("generation".to_string(), KvsValue::from(last_generation + 1))]);
         let result = backend.flush(instance_id, &kvs_map);
-        fs::remove_dir_all(&kvs_tmp_path).unwrap();
 
         // Then: flush fails with the storage error, and no file is renamed, changed or removed.
         assert!(result.is_err_and(|e| e == ErrorCode::PhysicalStorageFailure));
+        fs::remove_dir_all(&kvs_tmp_path).unwrap();
         assert_eq!(read_dir_files(&dir_path), files_before);
         let kvs_map = backend.load_kvs(instance_id, SnapshotId(0)).unwrap();
         assert_eq!(kvs_map.get("generation"), Some(&KvsValue::from(last_generation)));
@@ -2433,6 +2436,34 @@ mod kvs_backend_tests {
         assert_eq!(read_dir_files(&dir_path), files_before);
         let kvs_map = backend.load_kvs(instance_id, SnapshotId(0)).unwrap();
         assert_eq!(kvs_map.get("generation"), Some(&KvsValue::from(last_generation)));
+    }
+
+    #[test]
+    fn test_flush_hash_commit_error_removes_kvs_file() {
+        // Given: one snapshot slot, so flush does not rotate,
+        // and the hash file path is occupied by a non-empty directory, so the temporary hash file cannot replace it.
+        let dir = tempdir().unwrap();
+        let dir_path = dir.path().to_path_buf();
+        let backend = JsonBackendBuilder::new()
+            .working_dir(dir_path.clone())
+            .snapshot_max_count(1)
+            .build();
+        let instance_id = InstanceId(1);
+        let kvs_path = backend.kvs_file_path(instance_id, SnapshotId(0));
+        let hash_path = backend.hash_file_path(instance_id, SnapshotId(0));
+        fs::create_dir(&hash_path).unwrap();
+        fs::write(hash_path.join("file"), "data").unwrap();
+
+        // When: flush is called.
+        let kvs_map = KvsMap::from([("generation".to_string(), KvsValue::from(1))]);
+        let result = backend.flush(instance_id, &kvs_map);
+
+        // Then: flush fails with the storage error, and neither the KVS file nor a temporary file is left.
+        assert!(result.is_err_and(|e| e == ErrorCode::PhysicalStorageFailure));
+        assert!(!kvs_path.exists());
+        assert!(!JsonBackend::temp_file_path(&kvs_path).exists());
+        assert!(!JsonBackend::temp_file_path(&hash_path).exists());
+        assert!(hash_path.join("file").exists());
     }
 
     #[test]
