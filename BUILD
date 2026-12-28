@@ -11,33 +11,27 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-load("@score_docs_as_code//:docs.bzl", "docs")
 load("@score_sbom//:defs.bzl", "sbom")
 load("@score_tooling//:defs.bzl", "setup_starpls")
 load(":qemu.bzl", "qemu_aarch64")
 
-# Creates all documentation targets:
-# - `:docs` for building documentation at build-time
-docs(
-    bundles = [
-        {
-            # JSON Component?
-            "bundle": "//score:json_docs",
-            "mount_at": "components/json",
-        },
-        {
-            # KVS Component
-            "bundle": "//score/kvs:kvs_docs",
-            "mount_at": "components/kvs",
-        },
-    ],
-    external_needs = [
-        "@score_platform//:needs_json_file",
-        "@score_process_description//:needs_json_file",
-    ],
-    project = "S-CORE persistency",
-    project_url = "https://eclipse-score.github.io/persistency/",
-    source_dir = "docs",
+alias(
+    name = "docs",
+    actual = "//docs:docs",
+    deprecation = "Use //docs:docs instead; this alias will be removed after the transition.",
+)
+
+alias(
+    name = "docs_bundle",
+    actual = "//docs:docs_bundle",
+    deprecation = "Use //docs:docs_bundle instead; this alias will be removed after the transition.",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "docs_link_check",
+    actual = "//docs:docs_link_check",
+    deprecation = "Use //docs:docs_link_check instead; this alias will be removed after the transition.",
 )
 
 setup_starpls(
@@ -79,7 +73,7 @@ sbom(
         "@score_docs_as_code//src:requirements_lock",
     ],
     targets = [
-        "//:docs",
+        "//docs:docs",
         "//:unit_tests",
         "//:cit_tests",
     ],
