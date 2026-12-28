@@ -18,6 +18,19 @@ This guide helps you to get started with the C++ and Rust implementations of the
 and to integrate it with Bazel. The complete description of the module is available in the
 [Persistency user manual](../docs/module/manuals/user_manual.rst).
 
+## Standalone module integration tests
+
+[mit_cpp](mit_cpp/) and [mit_rust](mit_rust/) are separate Linux x86_64 Bazel roots consuming the public C++ and Rust KVS APIs respectively. Each uses `local_path_override` to consume this checkout, opens an in-memory KVS, writes `username`, and verifies it reads back as `alice`; neither writes storage files.
+
+From the repository root, run each consumer independently:
+
+```sh
+cd examples/mit_cpp && bazel test //:kvs_smoke_test
+cd ../mit_rust && bazel test //:kvs_rust_smoke_test
+```
+
+The roots configure their own toolchains; Persistency's development dependencies, overrides and Bazel configuration do not propagate. Do not use `--ignore_dev_dependency`: it also disables the consumer's toolchain setup. The Rust consumer's repository bootstrap still has a host-linker dependency, as explained in its guide. See the [C++](mit_cpp/README.md) and [Rust](mit_rust/README.md) guides for graph inspection and consumer-specific details.
+
 ## 1. Integrating with Bazel
 
 ### 1.1 Add the dependency to your MODULE.bazel
