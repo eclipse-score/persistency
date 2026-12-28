@@ -25,6 +25,8 @@ In addition, you need to sign the [ECA](https://www.eclipse.org/legal/ECA.php) a
 ### Getting the source code & building the project
 Please refer to the [README.md](README.md) for further information.
 
+For release procedures, see the [Maintainer Manual](https://eclipse-score.github.io/persistency/main/module/manuals/maintainer_manual.html).
+
 ### Getting involved
 
 #### Setup Phase
