@@ -103,6 +103,7 @@ test_suite(
     tests = [
         "//score/kvs:unit_tests",
         "//score/kvs/rust_kvs:unit_tests",
+        "//score/kvs_tool_cpp:unit_tests",
     ],
     visibility = ["//visibility:public"],
 )
