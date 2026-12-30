@@ -14,54 +14,29 @@
 #define SCORE_KVS_KVS_H
 
 #include "score/filesystem/filesystem.h"
-#include "score/json/json_parser.h"
-#include "score/json/json_writer.h"
 #include "score/kvs/error.h"
 #include "score/kvs/kvs_types.h"
 #include "score/kvs/kvs_value.h"
 #include "score/result/result.h"
 #include <cstddef>
-#include <memory>
-#include <mutex>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace score::kvs
 {
-/// @brief Persistent key-value store (KVS) instance.
+/// @brief Interface of a persistent key-value store (KVS).
 ///
-/// A KVS instance holds key-value pairs and read-only default values in memory.
-/// It persists its data on `Flush()` and keeps a configurable number of snapshots.
-/// Access default values with `GetDefaultValue()`.
-/// Operations on a valid instance are thread-safe.
-/// A `Kvs` object itself cannot be copied or moved.
-///
-/// Shared state:
-/// Matching builds for an instance ID return shared pointers to the same `Kvs` object.
-/// A change made through any pointer, including a pending one, is immediately visible through all others.
-/// `Reset()`, `RemoveAllKeys()`, `DiscardPendingChanges()`, `SnapshotRestore()` and `Flush()` act on the shared object.
-/// The registry keeps the object until `Unregister()` from kvs_builder.h is called or the process exits.
-///
-/// Opening:
-/// Shared pointers are obtained with `KvsBuilder::Build()`.
-/// The first build of an instance ID loads its data from disk.
-/// Later builds reuse the registered object without reading the files again.
-/// Each build applies the configuration-by-file entry (if any) to its builder options.
-/// A later build whose effective options differ fails with `kInstanceParametersMismatch`.
-///
-/// @todo(https://github.com/eclipse-score/persistency/issues/620): Introduce a public KVS interface.
-/// Make Kvs its hidden implementation and remove the temporary KvsBuilder friendship.
-class Kvs final
+/// Instances are opened with `KvsBuilder::Build()`.
+/// All pointers to the same instance ID share one store, including its pending changes.
+/// Changes stay in memory until `Flush()` is called.
+/// Operations are thread-safe.
+class Kvs
 {
-    /// @brief Temporarily allows the builder to construct Kvs and load its private state before registration.
-    friend class KvsBuilder;
-
-    /// @brief Constructs an empty KVS for initialization by KvsBuilder.
-    /// @param params Open parameters of the instance.
-    explicit Kvs(const KvsOpenParameters& params) noexcept;
-
   public:
+    Kvs() noexcept = default;
+    virtual ~Kvs() noexcept = default;
+
     Kvs(const Kvs&) = delete;
     Kvs(Kvs&&) = delete;
     Kvs& operator=(const Kvs&) = delete;
@@ -69,14 +44,14 @@ class Kvs final
 
     /// @brief Resets the key-value store to its initial state.
     /// @return Nothing on success, or an ErrorCode on failure.
-    score::Result<void> Reset() noexcept;
+    virtual score::Result<void> Reset() noexcept = 0;
 
     /// @brief Retrieves all keys stored in the key-value store.
     ///
     /// It only retrieves the written keys, no default keys are returned.
     ///
     /// @return All written keys on success, or an ErrorCode on failure.
-    score::Result<std::vector<std::string>> GetAllKeys() const noexcept;
+    virtual score::Result<std::vector<std::string>> GetAllKeys() const noexcept = 0;
 
     /// @brief Checks if a key exists in the key-value store.
     ///
@@ -84,12 +59,12 @@ class Kvs final
     ///
     /// @param key The key to check for existence.
     /// @return `true` if the key exists and `false` if it does not on success, or an ErrorCode on failure.
-    score::Result<bool> KeyExists(const std::string_view key) const noexcept;
+    virtual score::Result<bool> KeyExists(const std::string_view key) const noexcept = 0;
 
     /// @brief Retrieves the value associated with the specified key from the key-value store.
     /// @param key The key for which the value is to be retrieved.
     /// @return The retrieved value on success, or an ErrorCode on failure.
-    score::Result<KvsValue> GetValue(const std::string_view key) const noexcept;
+    virtual score::Result<KvsValue> GetValue(const std::string_view key) const noexcept = 0;
 
     /// @brief Retrieves the default value associated with the specified key.
     ///
@@ -98,7 +73,7 @@ class Kvs final
     ///
     /// @param key The key for which the default value is to be retrieved.
     /// @return The default value on success, or an ErrorCode on failure.
-    score::Result<KvsValue> GetDefaultValue(const std::string_view key) const noexcept;
+    virtual score::Result<KvsValue> GetDefaultValue(const std::string_view key) const noexcept = 0;
 
     /// @brief Sets a specified key to its default value.
     ///
@@ -106,12 +81,12 @@ class Kvs final
     ///
     /// @param key The key to be set to its default value.
     /// @return Nothing on success, or an ErrorCode on failure.
-    score::Result<void> SetValueToDefault(const std::string_view key) noexcept;
+    virtual score::Result<void> SetValueToDefault(const std::string_view key) noexcept = 0;
 
     /// @brief Checks if the specified key wasn't set yet and uses its default value.
     /// @param key The key to check.
     /// @return `true` if the key uses its default value on success, or an ErrorCode on failure.
-    score::Result<bool> IsValueDefault(const std::string_view key) const noexcept;
+    virtual score::Result<bool> IsValueDefault(const std::string_view key) const noexcept = 0;
 
     /// @brief Stores a key-value pair in the key-value store.
     ///
@@ -121,16 +96,16 @@ class Kvs final
     /// @param key The key associated with the value to be stored.
     /// @param value The value to be stored.
     /// @return Nothing on success, ErrorCode::kInvalidKey if the key is not valid, or another ErrorCode on failure.
-    score::Result<void> SetValue(const std::string_view key, const KvsValue& value) noexcept;
+    virtual score::Result<void> SetValue(const std::string_view key, const KvsValue& value) noexcept = 0;
 
     /// @brief Removes a key-value pair from the store based on the specified key.
     /// @param key The key of the key-value pair to be removed.
     /// @return Nothing on success, or an ErrorCode on failure.
-    score::Result<void> RemoveKey(const std::string_view key) noexcept;
+    virtual score::Result<void> RemoveKey(const std::string_view key) noexcept = 0;
 
     /// @brief Removes all key-value pairs from the store.
     /// @return Nothing on success, or an ErrorCode on failure.
-    score::Result<void> RemoveAllKeys() noexcept;
+    virtual score::Result<void> RemoveAllKeys() noexcept = 0;
 
     /// @brief Discards all pending changes to the key-value store.
     ///
@@ -141,11 +116,11 @@ class Kvs final
     ///
     /// @return Nothing on success, or an ErrorCode on failure.
     /// Re-reading persisted data can also fail with `kKvsHashFileReadError`, `kValidationFailed` or `kJsonParserError`.
-    score::Result<void> DiscardPendingChanges() noexcept;
+    virtual score::Result<void> DiscardPendingChanges() noexcept = 0;
 
     /// @brief Flushes the key-value store, writing all pending changes to the underlying storage.
     /// @return Nothing on success, or an ErrorCode on failure.
-    score::Result<void> Flush() noexcept;
+    virtual score::Result<void> Flush() noexcept = 0;
 
     /// @brief Retrieves the number of occupied snapshot slots.
     ///
@@ -156,7 +131,7 @@ class Kvs final
     /// @return The number of occupied snapshot slots on success.
     /// `kPhysicalStorageFailure` if the existence of a file cannot be determined.
     /// @note comp_req__kvs__snapshot_id_api, comp_req__kvs__snapshot_max_num_cfg
-    score::Result<size_t> SnapshotCount() const noexcept;
+    virtual score::Result<size_t> SnapshotCount() const noexcept = 0;
 
     /// @brief Retrieves the maximum number of snapshots that can be stored.
     ///
@@ -164,7 +139,7 @@ class Kvs final
     /// It defaults to kDefaultMaxSnapshots and never exceeds kMaxSnapshotsUpperBound.
     ///
     /// @return The maximum number of snapshots.
-    size_t SnapshotMaxCount() const noexcept;
+    virtual size_t SnapshotMaxCount() const noexcept = 0;
 
     /// @brief Restores the in-memory values from the snapshot in the slot selected by index.
     ///
@@ -180,7 +155,7 @@ class Kvs final
     /// cannot be read, fails hash validation or cannot be parsed.
     /// @note comp_req__kvs__snapshot_restore_api, comp_req__kvs__snapshot_slot_index_vali,
     /// comp_req__kvs__recovery_snapshot_restore
-    score::Result<void> SnapshotRestore(const SnapshotId& snapshot_id) noexcept;
+    virtual score::Result<void> SnapshotRestore(const SnapshotId& snapshot_id) noexcept = 0;
 
     /// @brief Checks whether the snapshot slot selected by index is occupied.
     ///
@@ -191,7 +166,7 @@ class Kvs final
     /// `kInvalidSnapshotId` if the index is 0 or above SnapshotMaxCount().
     /// `kPhysicalStorageFailure` if the existence of a file cannot be determined.
     /// @note comp_req__kvs__snapshot_slot_free_api, comp_req__kvs__snapshot_slot_index_vali
-    [[nodiscard]] score::Result<bool> SnapshotExist(const SnapshotId& snapshot_id) const noexcept;
+    [[nodiscard]] virtual score::Result<bool> SnapshotExist(const SnapshotId& snapshot_id) const noexcept = 0;
 
     /// @brief Creates a snapshot of the in-memory values in the snapshot slot selected by index.
     ///
@@ -207,7 +182,7 @@ class Kvs final
     /// Another ErrorCode for other failures (e.g. serialization).
     /// @note comp_req__kvs__snapshot_create_api, comp_req__kvs__snapshot_create, comp_req__kvs__snapshot_overwrite,
     /// comp_req__kvs__snapshot_source, comp_req__kvs__snapshot_slot_index_vali
-    score::Result<void> SnapshotCreate(const SnapshotId& snapshot_id) noexcept;
+    virtual score::Result<void> SnapshotCreate(const SnapshotId& snapshot_id) noexcept = 0;
 
     /// @brief Deletes the snapshot in the snapshot slot selected by index.
     ///
@@ -220,7 +195,7 @@ class Kvs final
     /// `kPhysicalStorageFailure` if a file cannot be checked or removed, or the removal cannot be synced.
     /// @note comp_req__kvs__snapshot_remove_api, comp_req__kvs__snapshot_slot_index_vali,
     /// comp_req__kvs__explicit_snapshot_operations
-    score::Result<void> SnapshotDelete(const SnapshotId& snapshot_id) noexcept;
+    virtual score::Result<void> SnapshotDelete(const SnapshotId& snapshot_id) noexcept = 0;
 
     /// @brief Retrieves the path of the KVS file of a slot.
     ///
@@ -231,7 +206,7 @@ class Kvs final
     /// `kInvalidSnapshotId` if the index is above SnapshotMaxCount().
     /// `kFileNotFound` if the file does not exist.
     /// `kPhysicalStorageFailure` if the existence of the file cannot be determined.
-    score::Result<score::filesystem::Path> KvsFilePath(const SnapshotId& snapshot_id) const noexcept;
+    virtual score::Result<score::filesystem::Path> KvsFilePath(const SnapshotId& snapshot_id) const noexcept = 0;
 
     /// @brief Retrieves the path of the hash file of a slot.
     ///
@@ -243,7 +218,7 @@ class Kvs final
     /// `kInvalidSnapshotId` if the index is above SnapshotMaxCount().
     /// `kFileNotFound` if the file does not exist.
     /// `kPhysicalStorageFailure` if the existence of the file cannot be determined.
-    score::Result<score::filesystem::Path> HashFilePath(const SnapshotId& snapshot_id) const noexcept;
+    virtual score::Result<score::filesystem::Path> HashFilePath(const SnapshotId& snapshot_id) const noexcept = 0;
 
     /// @brief Retrieves the size of the persisted key-value store on disk.
     ///
@@ -254,7 +229,7 @@ class Kvs final
     ///
     /// @return The combined size of both files in bytes on success.
     /// `ErrorCode::kPhysicalStorageFailure` if a file exists but its size cannot be determined.
-    score::Result<size_t> GetStorageFileSize() const noexcept;
+    virtual score::Result<size_t> GetStorageFileSize() const noexcept = 0;
 
     /// @brief Performs a 'dry run' to check if flushing the in-memory store would exceed the storage limit.
     ///
@@ -264,80 +239,7 @@ class Kvs final
     /// @return The estimated total size that the KVS would occupy after a flush on success.
     /// `kOutOfStorageSpace` if the limit would be exceeded.
     /// Another ErrorCode for other failures (e.g. serialization).
-    score::Result<size_t> CalculatePotentialSize() const noexcept;
-
-  private:
-    /// @brief Counts the occupied snapshot slots 1..SnapshotMaxCount(). Caller must hold `mutex_`.
-    score::Result<size_t> SnapshotCountInternal() const noexcept;
-
-    /// @brief Parses JSON data into a map of key-value pairs.
-    score::Result<KvsMap> ParseJsonData(const std::string& data) const noexcept;
-
-    /// @brief Opens a JSON file, verifies its hash and returns its contents as a map of key-value pairs.
-    score::Result<KvsMap> OpenJson(const score::filesystem::Path& prefix,
-                                   const OpenJsonNeedFile need_file) const noexcept;
-
-    /// @brief Checks that a snapshot slot index is in the range 1..SnapshotMaxCount().
-    score::Result<void> ValidateSnapshotId(const SnapshotId& snapshot_id) const noexcept;
-
-    /// @brief Checks whether a file exists, mapping a failed check to kPhysicalStorageFailure.
-    score::Result<bool> FileExists(const score::filesystem::Path& path) const noexcept;
-
-    /// @brief Checks whether both the KVS file and the hash file of a slot exist.
-    /// Caller must hold `mutex_` and has validated the index.
-    score::Result<bool> SnapshotExistInternal(const SnapshotId& snapshot_id) const noexcept;
-
-    /// @brief Retrieves the path of an existing file of a slot (0..SnapshotMaxCount()). Caller must hold `mutex_`.
-    /// @param snapshot_id Slot index, 0 is the current storage.
-    /// @param suffix File suffix, kJsonSuffix or kHashSuffix.
-    score::Result<score::filesystem::Path> SlotFilePath(const SnapshotId& snapshot_id,
-                                                        const std::string_view suffix) const noexcept;
-
-    /// @brief Retrieves the combined size of the KVS file and hash file of a slot (missing files count 0).
-    /// @param snapshot_id Slot index, 0 is the current storage.
-    score::Result<size_t> GetSlotFilesSize(const SnapshotId& snapshot_id) const noexcept;
-
-    /// @brief Retrieves the size of a slot's files that a write replaces, for the storage limit check.
-    ///
-    /// Returns 0 without file system calls when no storage limit is configured.
-    score::Result<size_t> GetQuotaReplacedSize(const SnapshotId& snapshot_id) const noexcept;
-
-    /// @brief Writes the provided data to the JSON file and hash file of the given slot (0 is the current storage).
-    score::Result<void> WriteJsonData(const std::string& buffer, const SnapshotId& snapshot_id) const noexcept;
-
-    /// @brief Serializes the KVS and checks the projected total size against the storage limit.
-    /// @param replaced_size Size of persisted files that the write replaces, excluded from the projected total.
-    score::Result<std::string> SerializeAndCheck(const size_t replaced_size) const noexcept;
-
-    /// @brief Retrieves the current storage size of all persisted files (defaults, current storage and snapshots).
-    score::Result<size_t> GetCurrentStorageSize() const noexcept;
-
-    /// Parameters that have been used to open this instance.
-    const KvsOpenParameters params_;
-
-    /// Protects the instance state.
-    mutable std::mutex mutex_;
-
-    /// Values in the current snapshot.
-    KvsMap current_values_;
-
-    /// Default values loaded for this store.
-    KvsMap default_values_;
-
-    /// Prefix used to construct this store's file paths.
-    score::filesystem::Path filename_prefix_;
-
-    /// Prefix of this store's default-values files ("<default_storage_dir>/kvs_<instance_id>_default").
-    score::filesystem::Path default_filename_prefix_;
-
-    /// Filesystem handler for file operations.
-    std::unique_ptr<score::filesystem::Filesystem> filesystem_;
-
-    /// JSON parser for reading KVS data.
-    std::unique_ptr<score::json::IJsonParser> parser_;
-
-    /// JSON writer for writing KVS data.
-    std::unique_ptr<score::json::IJsonWriter> writer_;
+    virtual score::Result<size_t> CalculatePotentialSize() const noexcept = 0;
 };
 
 }  // namespace score::kvs

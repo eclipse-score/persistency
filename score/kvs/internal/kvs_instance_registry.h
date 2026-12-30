@@ -13,7 +13,9 @@
 #ifndef SCORE_KVS_INTERNAL_KVS_INSTANCE_REGISTRY_H
 #define SCORE_KVS_INTERNAL_KVS_INSTANCE_REGISTRY_H
 
-#include "score/kvs/kvs_builder.h"
+#include "score/kvs/internal/kvs_impl.h"
+#include "score/kvs/kvs_types.h"
+#include "score/result/result.h"
 
 #include <array>
 #include <cstddef>
@@ -26,7 +28,7 @@ namespace score::kvs
 struct KvsInstanceRegistry final
 {
   public:
-    using Entry = std::shared_ptr<Kvs>;
+    using Entry = std::shared_ptr<KvsImpl>;
     using Array = std::array<Entry, kMaxInstanceCount>;
 
     KvsInstanceRegistry(const KvsInstanceRegistry&) = delete;

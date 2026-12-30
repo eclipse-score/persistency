@@ -243,6 +243,18 @@
       "signature": "class Kvs"
     },
     {
+      "name": "Kvs",
+      "qualified_name": "score::kvs::Kvs::Kvs",
+      "kind": "constructor",
+      "signature": "constexpr Kvs : void () noexcept"
+    },
+    {
+      "name": "~Kvs",
+      "qualified_name": "score::kvs::Kvs::~Kvs",
+      "kind": "destructor",
+      "signature": "~Kvs : void () noexcept"
+    },
+    {
       "name": "Reset",
       "qualified_name": "score::kvs::Kvs::Reset",
       "kind": "method",

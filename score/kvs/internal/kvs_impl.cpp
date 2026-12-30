@@ -11,7 +11,7 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-#include "score/kvs/kvs.h"
+#include "score/kvs/internal/kvs_impl.h"
 
 #include "score/kvs/internal/kvs_constants.h"
 #include "score/kvs/internal/kvs_helper.h"
@@ -259,7 +259,7 @@ score::Result<void> CommitTempFile(const score::filesystem::Path& path) noexcept
 }
 }  // namespace
 
-score::Result<void> Kvs::Reset() noexcept
+score::Result<void> KvsImpl::Reset() noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -267,7 +267,7 @@ score::Result<void> Kvs::Reset() noexcept
     return {};
 }
 
-score::Result<std::vector<std::string>> Kvs::GetAllKeys() const noexcept
+score::Result<std::vector<std::string>> KvsImpl::GetAllKeys() const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -280,7 +280,7 @@ score::Result<std::vector<std::string>> Kvs::GetAllKeys() const noexcept
     return keys;
 }
 
-score::Result<bool> Kvs::KeyExists(const std::string_view key) const noexcept
+score::Result<bool> KvsImpl::KeyExists(const std::string_view key) const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -290,7 +290,7 @@ score::Result<bool> Kvs::KeyExists(const std::string_view key) const noexcept
     return current_values_.find(std::string(key)) != current_values_.end();
 }
 
-score::Result<KvsValue> Kvs::GetValue(const std::string_view key) const noexcept
+score::Result<KvsValue> KvsImpl::GetValue(const std::string_view key) const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -303,7 +303,7 @@ score::Result<KvsValue> Kvs::GetValue(const std::string_view key) const noexcept
     return search->second;
 }
 
-score::Result<KvsValue> Kvs::GetDefaultValue(const std::string_view key) const noexcept
+score::Result<KvsValue> KvsImpl::GetDefaultValue(const std::string_view key) const noexcept
 {
     const auto search{default_values_.find(std::string(key))};
     if (search == default_values_.end())
@@ -314,7 +314,7 @@ score::Result<KvsValue> Kvs::GetDefaultValue(const std::string_view key) const n
     return search->second;
 }
 
-score::Result<void> Kvs::SetValueToDefault(const std::string_view key) noexcept
+score::Result<void> KvsImpl::SetValueToDefault(const std::string_view key) noexcept
 {
     // Validate key.
     if (!IsKeyValid(key))
@@ -337,7 +337,7 @@ score::Result<void> Kvs::SetValueToDefault(const std::string_view key) noexcept
     return {};
 }
 
-score::Result<bool> Kvs::IsValueDefault(const std::string_view key) const noexcept
+score::Result<bool> KvsImpl::IsValueDefault(const std::string_view key) const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -359,7 +359,7 @@ score::Result<bool> Kvs::IsValueDefault(const std::string_view key) const noexce
     }
 }
 
-score::Result<void> Kvs::SetValue(const std::string_view key, const KvsValue& value) noexcept
+score::Result<void> KvsImpl::SetValue(const std::string_view key, const KvsValue& value) noexcept
 {
     // Validate key.
     if (!IsKeyValid(key))
@@ -381,7 +381,7 @@ score::Result<void> Kvs::SetValue(const std::string_view key, const KvsValue& va
     return {};
 }
 
-score::Result<void> Kvs::RemoveKey(const std::string_view key) noexcept
+score::Result<void> KvsImpl::RemoveKey(const std::string_view key) noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -393,7 +393,7 @@ score::Result<void> Kvs::RemoveKey(const std::string_view key) noexcept
     return {};
 }
 
-score::Result<void> Kvs::RemoveAllKeys() noexcept
+score::Result<void> KvsImpl::RemoveAllKeys() noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -401,7 +401,7 @@ score::Result<void> Kvs::RemoveAllKeys() noexcept
     return {};
 }
 
-score::Result<void> Kvs::DiscardPendingChanges() noexcept
+score::Result<void> KvsImpl::DiscardPendingChanges() noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -427,7 +427,7 @@ score::Result<void> Kvs::DiscardPendingChanges() noexcept
  * output:   void on success; kOutOfStorageSpace if the storage limit would be exceeded,
  *           kPhysicalStorageFailure or a serialization error otherwise.
  */
-score::Result<void> Kvs::Flush() noexcept
+score::Result<void> KvsImpl::Flush() noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -447,7 +447,7 @@ score::Result<void> Kvs::Flush() noexcept
     return WriteJsonData(*result, SnapshotId{0U});
 }
 
-score::Result<size_t> Kvs::SnapshotCount() const noexcept
+score::Result<size_t> KvsImpl::SnapshotCount() const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
     return SnapshotCountInternal();
@@ -460,7 +460,7 @@ score::Result<size_t> Kvs::SnapshotCount() const noexcept
  *           only one of the two files are not counted. With a maximum of 0 no slot is checked.
  * output:   number of occupied snapshot slots; kPhysicalStorageFailure if a file existence check fails.
  */
-score::Result<size_t> Kvs::SnapshotCountInternal() const noexcept
+score::Result<size_t> KvsImpl::SnapshotCountInternal() const noexcept
 {
     size_t count{0U};
     for (size_t index{1U}; index <= params_.snapshot_count_limit; ++index)
@@ -480,7 +480,7 @@ score::Result<size_t> Kvs::SnapshotCountInternal() const noexcept
     return count;
 }
 
-size_t Kvs::SnapshotMaxCount() const noexcept
+size_t KvsImpl::SnapshotMaxCount() const noexcept
 {
     return params_.snapshot_count_limit;
 }
@@ -493,27 +493,14 @@ size_t Kvs::SnapshotMaxCount() const noexcept
  * output:   void on success; kInvalidSnapshotId for an invalid index or a free slot,
  *           kPhysicalStorageFailure if an existence check fails, or the read/hash/parse error of the slot.
  */
-score::Result<void> Kvs::SnapshotRestore(const SnapshotId& snapshot_id) noexcept
+score::Result<void> KvsImpl::SnapshotRestore(const SnapshotId& snapshot_id) noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
-    const auto valid_res{ValidateSnapshotId(snapshot_id)};
-    if (!valid_res)
+    const auto occupied_res{CheckSnapshotOccupied(snapshot_id)};
+    if (!occupied_res)
     {
-        return valid_res;
-    }
-
-    const auto exists_res{SnapshotExistInternal(snapshot_id)};
-    if (!exists_res)
-    {
-        return score::MakeUnexpected<void>(exists_res.error());
-    }
-    // comp_req__kvs__snapshot_restore_api: restoring a free slot is an error.
-    // codeql::misra_deviation_next_line(kvs-bool-ref-load)
-    if (!*exists_res)
-    {
-        GetLogger().LogError() << "Snapshot slot is free" << snapshot_id.id;
-        return score::MakeUnexpected(ErrorCode::kInvalidSnapshotId);
+        return occupied_res;
     }
 
     const score::filesystem::Path restore_path{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
@@ -535,7 +522,7 @@ score::Result<void> Kvs::SnapshotRestore(const SnapshotId& snapshot_id) noexcept
  * output:   true if both files exist, false otherwise; kInvalidSnapshotId for an invalid index,
  *           kPhysicalStorageFailure if a file existence check fails.
  */
-score::Result<bool> Kvs::SnapshotExist(const SnapshotId& snapshot_id) const noexcept
+score::Result<bool> KvsImpl::SnapshotExist(const SnapshotId& snapshot_id) const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -549,11 +536,41 @@ score::Result<bool> Kvs::SnapshotExist(const SnapshotId& snapshot_id) const noex
 }
 
 /*
+ * input:    snapshot_id - one-based snapshot slot index; caller holds mutex_.
+ * behavior: Validates the index and requires both the KVS file and the hash file of the slot.
+ * output:   void if the slot is occupied; kInvalidSnapshotId for an invalid index or a free slot,
+ *           kPhysicalStorageFailure if an existence check fails.
+ */
+score::Result<void> KvsImpl::CheckSnapshotOccupied(const SnapshotId& snapshot_id) const noexcept
+{
+    const auto valid_res{ValidateSnapshotId(snapshot_id)};
+    if (!valid_res)
+    {
+        return valid_res;
+    }
+
+    const auto exists_res{SnapshotExistInternal(snapshot_id)};
+    if (!exists_res)
+    {
+        return score::MakeUnexpected<void>(exists_res.error());
+    }
+    // comp_req__kvs__snapshot_restore_api: restoring a free slot is an error.
+    // codeql::misra_deviation_next_line(kvs-bool-ref-load)
+    if (!*exists_res)
+    {
+        GetLogger().LogError() << "Snapshot slot is free" << snapshot_id.id;
+        return score::MakeUnexpected(ErrorCode::kInvalidSnapshotId);
+    }
+
+    return {};
+}
+
+/*
  * input:    snapshot_id - snapshot slot index, already validated; caller holds mutex_.
  * behavior: Checks that both the KVS file and the hash file of the slot exist.
  * output:   true if both files exist, false otherwise; kPhysicalStorageFailure if an existence check fails.
  */
-score::Result<bool> Kvs::SnapshotExistInternal(const SnapshotId& snapshot_id) const noexcept
+score::Result<bool> KvsImpl::SnapshotExistInternal(const SnapshotId& snapshot_id) const noexcept
 {
     const std::string slot_prefix{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
                                   std::to_string(snapshot_id.id)};
@@ -587,7 +604,7 @@ score::Result<bool> Kvs::SnapshotExistInternal(const SnapshotId& snapshot_id) co
  * output:   void on success; kInvalidSnapshotId for an invalid index or when neither file exists,
  *           kPhysicalStorageFailure if an existence check, a removal or the directory sync fails.
  */
-score::Result<void> Kvs::SnapshotDelete(const SnapshotId& snapshot_id) noexcept
+score::Result<void> KvsImpl::SnapshotDelete(const SnapshotId& snapshot_id) noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -649,7 +666,7 @@ score::Result<void> Kvs::SnapshotDelete(const SnapshotId& snapshot_id) noexcept
  * behavior: Checks whether the file exists; logs when the check itself fails.
  * output:   true if the file exists, false otherwise; kPhysicalStorageFailure if the check fails.
  */
-score::Result<bool> Kvs::FileExists(const score::filesystem::Path& path) const noexcept
+score::Result<bool> KvsImpl::FileExists(const score::filesystem::Path& path) const noexcept
 {
     const auto exists_res{filesystem_->standard->Exists(path)};
     if (!exists_res)
@@ -671,7 +688,7 @@ score::Result<bool> Kvs::FileExists(const score::filesystem::Path& path) const n
  * output:   void on success; kInvalidSnapshotId for an invalid index, kOutOfStorageSpace if the storage limit would
  *           be exceeded, kPhysicalStorageFailure or a serialization error otherwise.
  */
-score::Result<void> Kvs::SnapshotCreate(const SnapshotId& snapshot_id) noexcept
+score::Result<void> KvsImpl::SnapshotCreate(const SnapshotId& snapshot_id) noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -704,7 +721,7 @@ score::Result<void> Kvs::SnapshotCreate(const SnapshotId& snapshot_id) noexcept
  *           maximum of 0, every index is rejected (comp_req__kvs__snapshot_slot_index_vali). Caller must hold mutex_.
  * output:   void if the index is valid; kInvalidSnapshotId otherwise.
  */
-score::Result<void> Kvs::ValidateSnapshotId(const SnapshotId& snapshot_id) const noexcept
+score::Result<void> KvsImpl::ValidateSnapshotId(const SnapshotId& snapshot_id) const noexcept
 {
     if ((snapshot_id.id == 0U) || (snapshot_id.id > params_.snapshot_count_limit))
     {
@@ -720,7 +737,7 @@ score::Result<void> Kvs::ValidateSnapshotId(const SnapshotId& snapshot_id) const
  *           measures nothing. Otherwise measures the existing files of the slot via GetSlotFilesSize().
  * output:   size in bytes to exclude from the storage limit check; kPhysicalStorageFailure if a size cannot be read.
  */
-score::Result<size_t> Kvs::GetQuotaReplacedSize(const SnapshotId& snapshot_id) const noexcept
+score::Result<size_t> KvsImpl::GetQuotaReplacedSize(const SnapshotId& snapshot_id) const noexcept
 {
     if (!params_.storage_quota)
     {
@@ -734,7 +751,7 @@ score::Result<size_t> Kvs::GetQuotaReplacedSize(const SnapshotId& snapshot_id) c
  * behavior: Sums the sizes of the KVS file and hash file of the slot; a missing file counts as 0 bytes.
  * output:   combined size in bytes; kPhysicalStorageFailure if an existing file's size cannot be determined.
  */
-score::Result<size_t> Kvs::GetSlotFilesSize(const SnapshotId& snapshot_id) const noexcept
+score::Result<size_t> KvsImpl::GetSlotFilesSize(const SnapshotId& snapshot_id) const noexcept
 {
     const std::string slot_prefix{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
                                   std::to_string(snapshot_id.id)};
@@ -760,7 +777,7 @@ score::Result<size_t> Kvs::GetSlotFilesSize(const SnapshotId& snapshot_id) const
  * output:   path of the existing KVS file; kInvalidSnapshotId if the index is above SnapshotMaxCount(),
  *           kFileNotFound if the file does not exist, kPhysicalStorageFailure if the existence check fails.
  */
-score::Result<score::filesystem::Path> Kvs::KvsFilePath(const SnapshotId& snapshot_id) const noexcept
+score::Result<score::filesystem::Path> KvsImpl::KvsFilePath(const SnapshotId& snapshot_id) const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
     return SlotFilePath(snapshot_id, kJsonSuffix);
@@ -772,7 +789,7 @@ score::Result<score::filesystem::Path> Kvs::KvsFilePath(const SnapshotId& snapsh
  * output:   path of the existing hash file; kInvalidSnapshotId if the index is above SnapshotMaxCount(),
  *           kFileNotFound if the file does not exist, kPhysicalStorageFailure if the existence check fails.
  */
-score::Result<score::filesystem::Path> Kvs::HashFilePath(const SnapshotId& snapshot_id) const noexcept
+score::Result<score::filesystem::Path> KvsImpl::HashFilePath(const SnapshotId& snapshot_id) const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
     return SlotFilePath(snapshot_id, kHashSuffix);
@@ -786,8 +803,8 @@ score::Result<score::filesystem::Path> Kvs::HashFilePath(const SnapshotId& snaps
  * output:   path of the existing file; kInvalidSnapshotId if the index is above SnapshotMaxCount(),
  *           kFileNotFound if the file does not exist, kPhysicalStorageFailure if the existence check fails.
  */
-score::Result<score::filesystem::Path> Kvs::SlotFilePath(const SnapshotId& snapshot_id,
-                                                         const std::string_view suffix) const noexcept
+score::Result<score::filesystem::Path> KvsImpl::SlotFilePath(const SnapshotId& snapshot_id,
+                                                             const std::string_view suffix) const noexcept
 {
     if (snapshot_id.id > params_.snapshot_count_limit)
     {
@@ -812,7 +829,7 @@ score::Result<score::filesystem::Path> Kvs::SlotFilePath(const SnapshotId& snaps
     return filename;
 }
 
-score::Result<size_t> Kvs::GetStorageFileSize() const noexcept
+score::Result<size_t> KvsImpl::GetStorageFileSize() const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -843,7 +860,7 @@ score::Result<size_t> Kvs::GetStorageFileSize() const noexcept
  * output:   projected total size in bytes; kOutOfStorageSpace if the storage limit would be exceeded,
  *           kPhysicalStorageFailure or a serialization error otherwise.
  */
-score::Result<size_t> Kvs::CalculatePotentialSize() const noexcept
+score::Result<size_t> KvsImpl::CalculatePotentialSize() const noexcept
 {
     std::lock_guard<std::mutex> lock{mutex_};
 
@@ -879,7 +896,7 @@ score::Result<size_t> Kvs::CalculatePotentialSize() const noexcept
  *           filesystem, JSON parser and JSON writer.
  * output:   void (constructor).
  */
-Kvs::Kvs(const KvsOpenParameters& params) noexcept
+KvsImpl::KvsImpl(const KvsOpenParameters& params) noexcept
     : params_{params},
       filename_prefix_{BuildFilenamePrefix(params)},
       default_filename_prefix_{BuildDefaultFilenamePrefix(params)},
@@ -890,7 +907,65 @@ Kvs::Kvs(const KvsOpenParameters& params) noexcept
 {
 }
 
-score::Result<KvsMap> Kvs::ParseJsonData(const std::string& data) const noexcept
+/*
+ * input:    none; uses the open parameters of the instance.
+ * behavior: Loads the default values and the slot selected by snapshot_id according to their load policies.
+ *           Ignored data is not read. A selected snapshot slot must be occupied, also with KvsLoad::kOptional, so a
+ *           free slot never opens empty and overwrites the current storage on the next flush.
+ * output:   void on success; kInvalidSnapshotId if the selected snapshot slot is invalid or free,
+ *           kPhysicalStorageFailure if an existence check fails, or the read/hash/parse error of a file.
+ */
+score::Result<void> KvsImpl::Load() noexcept
+{
+    std::lock_guard<std::mutex> lock{mutex_};
+
+    if (params_.default_load_policy != KvsDefaults::kIgnored)
+    {
+        const OpenJsonNeedFile need_file{(params_.default_load_policy == KvsDefaults::kRequired)
+                                             ? OpenJsonNeedFile::kRequired
+                                             : OpenJsonNeedFile::kOptional};
+        auto default_values{OpenJson(default_filename_prefix_, need_file)};
+        if (!default_values)
+        {
+            return score::MakeUnexpected(static_cast<ErrorCode>(*default_values.error()));
+        }
+        default_values_ = std::move(*default_values);
+    }
+
+    if (params_.current_load_policy != KvsLoad::kIgnored)
+    {
+        // comp_req__kvs__recovery_snapshot_restore: opening from a snapshot slot requires an occupied slot.
+        if (params_.snapshot_id != 0U)
+        {
+            const auto occupied_res{CheckSnapshotOccupied(SnapshotId{params_.snapshot_id})};
+            if (!occupied_res)
+            {
+                return occupied_res;
+            }
+        }
+
+        const score::filesystem::Path kvs_path{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
+                                               std::to_string(params_.snapshot_id)};
+        const OpenJsonNeedFile need_file{(params_.current_load_policy == KvsLoad::kRequired)
+                                             ? OpenJsonNeedFile::kRequired
+                                             : OpenJsonNeedFile::kOptional};
+        auto current_values{OpenJson(kvs_path, need_file)};
+        if (!current_values)
+        {
+            return score::MakeUnexpected(static_cast<ErrorCode>(*current_values.error()));
+        }
+        current_values_ = std::move(*current_values);
+    }
+
+    return {};
+}
+
+const KvsOpenParameters& KvsImpl::OpenParameters() const noexcept
+{
+    return params_;
+}
+
+score::Result<KvsMap> KvsImpl::ParseJsonData(const std::string& data) const noexcept
 {
     auto any_result{parser_->FromBuffer(data)};
     if (!any_result)
@@ -933,8 +1008,8 @@ score::Result<KvsMap> Kvs::ParseJsonData(const std::string& data) const noexcept
     return map;
 }
 
-score::Result<KvsMap> Kvs::OpenJson(const score::filesystem::Path& prefix,
-                                    const OpenJsonNeedFile need_file) const noexcept
+score::Result<KvsMap> KvsImpl::OpenJson(const score::filesystem::Path& prefix,
+                                        const OpenJsonNeedFile need_file) const noexcept
 {
     const score::filesystem::Path json_file{prefix.Native() + std::string{kJsonSuffix}};
     const score::filesystem::Path hash_file{prefix.Native() + std::string{kHashSuffix}};
@@ -992,7 +1067,7 @@ score::Result<KvsMap> Kvs::OpenJson(const score::filesystem::Path& prefix,
  * output:   void on success; kPhysicalStorageFailure if the directory check/creation fails or a write error
  *           otherwise.
  */
-score::Result<void> Kvs::WriteJsonData(const std::string& buffer, const SnapshotId& snapshot_id) const noexcept
+score::Result<void> KvsImpl::WriteJsonData(const std::string& buffer, const SnapshotId& snapshot_id) const noexcept
 {
     const std::string slot_prefix{filename_prefix_.Native() + std::string{kSnapshotSeparator} +
                                   std::to_string(snapshot_id.id)};
@@ -1071,7 +1146,7 @@ score::Result<void> Kvs::WriteJsonData(const std::string& buffer, const Snapshot
  * output:   the JSON buffer on success; kJsonGeneratorError or a serialization error if serialization fails,
  *           kOutOfStorageSpace if the limit would be exceeded, kPhysicalStorageFailure if a size cannot be read.
  */
-score::Result<std::string> Kvs::SerializeAndCheck(const size_t replaced_size) const noexcept
+score::Result<std::string> KvsImpl::SerializeAndCheck(const size_t replaced_size) const noexcept
 {
     // 1. Serialize the current KVS map.
     auto converted{KvsValueToAny(current_values_)};
@@ -1118,7 +1193,7 @@ score::Result<std::string> Kvs::SerializeAndCheck(const size_t replaced_size) co
     return buffer;
 }
 
-score::Result<size_t> Kvs::GetCurrentStorageSize() const noexcept
+score::Result<size_t> KvsImpl::GetCurrentStorageSize() const noexcept
 {
     size_t total_size{0U};
     const std::array<std::string_view, 2> file_extensions{kJsonSuffix, kHashSuffix};

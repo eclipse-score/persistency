@@ -14,12 +14,14 @@
 #include "score/kvs/kvs_builder.h"
 
 #include "score/kvs/internal/kvs_config_parser_impl.h"
-#include "score/kvs/internal/kvs_constants.h"
 #include "score/kvs/internal/kvs_helper.h"
+#include "score/kvs/internal/kvs_impl.h"
 #include "score/kvs/internal/kvs_instance_registry.h"
 #include "score/kvs/internal/logger.h"
 
 #include <algorithm>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -132,35 +134,6 @@ KvsBuilder& KvsBuilder::SnapshotMaxCount(const std::size_t max_count) noexcept
     return *this;
 }
 
-/*
- * input:    kvs - store under construction (not shared yet); snapshot_id - slot selected for loading.
- * behavior: Slot 0 (current storage) is accepted without a check. For a snapshot slot, asks the public
- *           Kvs::SnapshotExist() whether both the KVS file and the hash file exist, so a free slot is never opened
- *           as empty data. Uses no private Kvs members.
- * output:   void on success; kInvalidSnapshotId if the snapshot slot is free or out of range,
- *           kPhysicalStorageFailure if a file existence check fails.
- */
-score::Result<void> KvsBuilder::CheckLoadSlotOccupied(const Kvs& kvs, const SnapshotId& snapshot_id) noexcept
-{
-    if (snapshot_id.id == 0U)
-    {
-        return {};
-    }
-
-    const auto exists_res{kvs.SnapshotExist(snapshot_id)};
-    if (!exists_res)
-    {
-        return score::MakeUnexpected<void>(exists_res.error());
-    }
-    // codeql::misra_deviation_next_line(kvs-bool-ref-load)
-    if (!*exists_res)
-    {
-        GetLogger().LogError() << "Snapshot slot is free" << snapshot_id.id;
-        return score::MakeUnexpected(ErrorCode::kInvalidSnapshotId);
-    }
-    return {};
-}
-
 score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
 {
     // Lock the registry. Reading the configuration file happens below, still under this lock, so two concurrent
@@ -187,8 +160,8 @@ score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
 
     if ((params.current_load_policy != KvsLoad::kIgnored) && (params.snapshot_id > params.snapshot_count_limit))
     {
-        GetLogger().LogError() << "[instance=" << params.instance_id << "]"
-                               << "Invalid snapshot ID" << params.snapshot_id;
+        GetLogger().LogError() << "[instance=" << params.instance_id << "]" << "Invalid snapshot ID"
+                               << params.snapshot_id;
         return score::MakeUnexpected(ErrorCode::kInvalidSnapshotId);
     }
 
@@ -203,73 +176,27 @@ score::Result<std::shared_ptr<Kvs>> KvsBuilder::Build() const noexcept
     if (entry)
     {
         // Has it been created with different params?
-        if (entry->params_ != params)
+        if (entry->OpenParameters() != params)
         {
             GetLogger().LogError() << "[instance=" << params.instance_id << "]"
-                                   << "Instance already open with different parameters. Existing:" << entry->params_
-                                   << "Requested:" << params;
+                                   << "Instance already open with different parameters. Existing:"
+                                   << entry->OpenParameters() << "Requested:" << params;
             return score::MakeUnexpected(ErrorCode::kInstanceParametersMismatch);
         }
 
         return entry;
     }
 
-    // std::make_shared cannot call the private constructor of Kvs.
-    // NOLINTNEXTLINE(bugprone-unhandled-exception-at-new) Build() is noexcept, so a failed allocation terminates.
-    std::shared_ptr<Kvs> kvs{new Kvs{params}};  // codeql::misra_deviation(kvs-builder-new)
-
-    const std::string directory{params.working_dir.empty() ? std::string{"./"} : params.working_dir};
-    const score::filesystem::Path base_path{directory};
-    const score::filesystem::Path filename_prefix{base_path /
-                                                  (std::string{kFilenamePrefix} + std::to_string(params.instance_id))};
-    // The defaults file is read from the default storage directory.
-    const score::filesystem::Path filename_default{BuildDefaultFilenamePrefix(params)};
-
-    score::Result<KvsMap> default_values{};
-    // Load the default values if requested.
-    if (params.default_load_policy != KvsDefaults::kIgnored)
+    auto kvs{std::make_shared<KvsImpl>(params)};
+    const auto load_res{kvs->Load()};
+    if (!load_res)
     {
-        const OpenJsonNeedFile need_file{(params.default_load_policy == KvsDefaults::kRequired)
-                                             ? OpenJsonNeedFile::kRequired
-                                             : OpenJsonNeedFile::kOptional};
-        default_values = kvs->OpenJson(filename_default, need_file);
-        if (!default_values)
-        {
-            return score::MakeUnexpected(static_cast<ErrorCode>(*default_values.error()));
-        }
+        return score::MakeUnexpected(static_cast<ErrorCode>(*load_res.error()));
     }
-
-    const score::filesystem::Path filename_kvs{filename_prefix.Native() + std::string{kSnapshotSeparator} +
-                                               std::to_string(params.snapshot_id)};
-
-    score::Result<KvsMap> current_values{};
-    // Load the current values if requested.
-    if (params.current_load_policy != KvsLoad::kIgnored)
-    {
-        // comp_req__kvs__recovery_snapshot_restore: opening from a snapshot slot requires an occupied slot, also with
-        // KvsLoad::kOptional, so a free slot never opens empty and overwrites the current storage on the next flush.
-        const auto occupied_res{CheckLoadSlotOccupied(*kvs, SnapshotId{params.snapshot_id})};
-        if (!occupied_res)
-        {
-            return score::MakeUnexpected(static_cast<ErrorCode>(*occupied_res.error()));
-        }
-
-        const OpenJsonNeedFile need_file{(params.current_load_policy == KvsLoad::kRequired)
-                                             ? OpenJsonNeedFile::kRequired
-                                             : OpenJsonNeedFile::kOptional};
-        current_values = kvs->OpenJson(filename_kvs, need_file);
-        if (!current_values)
-        {
-            return score::MakeUnexpected(static_cast<ErrorCode>(*current_values.error()));
-        }
-    }
-
-    kvs->current_values_ = std::move(*current_values);
-    kvs->default_values_ = std::move(*default_values);
 
     entry = std::move(kvs);
 
-    GetLogger().LogInfo() << "" << entry->params_ << "KVS opened successfully.";
+    GetLogger().LogInfo() << "" << entry->OpenParameters() << "KVS opened successfully.";
 
     return entry;
 }
