@@ -35,10 +35,11 @@ cc_library(
         "internal/kvs_constants.h",
         "internal/kvs_helper.cpp",
         "internal/kvs_helper.h",
+        "internal/kvs_impl.cpp",
+        "internal/kvs_impl.h",
         "internal/kvs_instance_registry.cpp",
         "internal/kvs_instance_registry.h",
         "internal/logger.h",
-        "kvs.cpp",
         "kvs_builder.cpp",
         "kvs_value.cpp",
     ],
@@ -73,6 +74,18 @@ cc_library(
     ],
 )
 
+cc_library(
+    name = "kvs_mock",
+    testonly = True,
+    hdrs = ["kvs_mock.h"],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":kvs",
+        "@googletest//:gtest",
+        "@score_baselibs//score/result",
+    ],
+)
+
 cc_test(
     name = "unit_tests",
     size = "small",
@@ -86,6 +99,7 @@ cc_test(
         "kvs_general_test.cpp",
         "kvs_general_test.h",
         "kvs_helper_test.cpp",
+        "kvs_mock_test.cpp",
         "kvs_test.cpp",
         "kvs_value_test.cpp",
     ],
@@ -94,6 +108,7 @@ cc_test(
     visibility = ["//:__pkg__"],
     deps = [
         ":kvs",
+        ":kvs_mock",
         "@googletest//:gtest",
         "@googletest//:gtest_main",
         "@score_baselibs//score/filesystem",

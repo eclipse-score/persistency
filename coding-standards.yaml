@@ -43,7 +43,7 @@ deviations:
   - rule-id: "RULE-6-9-1"
     query-id: "cpp/misra/type-aliases-declaration"
     justification: >-
-      False positive. ParseJsonData, OpenJson and SerializeAndCheck spell the return type `score::Result<...>` identically in kvs.h and kvs.cpp.
+      False positive. ParseJsonData, OpenJson and SerializeAndCheck spell the return type `score::Result<...>` identically in kvs_impl.h and kvs_impl.cpp.
       The query treats the two uses of the `score::Result` alias template as different type aliases.
     paths:
       - "score/kvs"
@@ -68,7 +68,7 @@ deviations:
   - rule-id: "RULE-7-0-1"
     query-id: "cpp/misra/no-conversion-from-bool"
     code-identifier: "kvs-bool-ref-binding"
-    scope: "Lines in score/kvs/kvs.cpp and score/kvs/kvs_value.h where a bool is returned as score::Result<bool>, assigned to score::cpp::ignore or stored in the KvsValue variant."
+    scope: "Lines in score/kvs/internal/kvs_impl.cpp and score/kvs/kvs_value.h where a bool is returned as score::Result<bool>, assigned to score::cpp::ignore or stored in the KvsValue variant."
     justification: >-
       False positive. No value is converted from bool.
       The query reports binding a bool to a `bool&` or `bool&&` parameter of a constructor or assignment operator as a conversion.
@@ -96,7 +96,7 @@ deviations:
   - rule-id: "RULE-8-2-6"
     query-id: "cpp/misra/int-to-pointer-cast-prohibited"
     code-identifier: "kvs-write-byte-pointer"
-    scope: "The cast of the data pointer in WriteTempFile in score/kvs/kvs.cpp."
+    scope: "The cast of the data pointer in WriteTempFile in score/kvs/internal/kvs_impl.cpp."
     justification: >-
       WriteTempFile writes both the JSON text and the hash bytes, so it takes `const void*`.
       It casts to `const uint8_t*` to advance through the buffer after a partial write.
@@ -115,22 +115,6 @@ deviations:
     scope: "The SCORE_LANGUAGE_FUTURECPP_PRECONDITION_PRD_MESSAGE call in score/kvs/kvs_value.cpp."
     justification: >-
       The identifier `__PRETTY_FUNCTION__` comes from the expansion of the baselibs precondition macro, not from KVS code.
-  - rule-id: "RULE-23-11-1"
-    query-id: "cpp/misra/use-smart-ptr-factory-functions"
-    code-identifier: "kvs-builder-new"
-    scope: "The construction of the shared Kvs instance in KvsBuilder::Build in score/kvs/kvs_builder.cpp."
-    justification: >-
-      The constructor of Kvs is private so that only KvsBuilder creates instances, and std::make_shared cannot call it.
-      The new-expression is the only argument of the std::shared_ptr constructor, so no other evaluation can throw before ownership passes to it.
-      Build() is noexcept, so a failed allocation terminates and cannot leak.
-  - rule-id: "RULE-21-6-2"
-    query-id: "cpp/misra/dynamic-memory-managed-manually"
-    code-identifier: "kvs-builder-new"
-    scope: "The construction of the shared Kvs instance in KvsBuilder::Build in score/kvs/kvs_builder.cpp."
-    justification: >-
-      The constructor of Kvs is private so that only KvsBuilder creates instances, and std::make_shared cannot call it.
-      The result of the new-expression passes directly to the std::shared_ptr constructor, which manages the memory from then on.
-      No code deletes the object manually.
 
 # Guideline recategorizations: the rule is not checked anywhere in the repo.
 guideline-recategorizations:

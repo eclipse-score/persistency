@@ -131,16 +131,6 @@ class KvsBuilder final
     [[nodiscard]] score::Result<std::shared_ptr<Kvs>> Build() const noexcept;
 
   private:
-    /// @brief Checks that the snapshot slot selected for loading is occupied (KVS file and hash file exist).
-    ///
-    /// Slot 0 (current storage) is not checked. Uses only the public Kvs::SnapshotExist().
-    /// `kvs` must not be shared yet.
-    /// @param kvs Store under construction.
-    /// @param snapshot_id Slot selected with Snapshot().
-    /// @return Nothing on success; `kInvalidSnapshotId` if the snapshot slot is free or out of range,
-    /// `kPhysicalStorageFailure` if the existence of a file cannot be determined.
-    static score::Result<void> CheckLoadSlotOccupied(const Kvs& kvs, const SnapshotId& snapshot_id) noexcept;
-
     /// Open parameters of the instance to build.
     KvsOpenParameters params_;
 };

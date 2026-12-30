@@ -53,7 +53,7 @@ rust_binary(
 
 ## 2. Using the C++ Implementation
 
-The C++ API is centered around the `KvsBuilder` and `Kvs` classes (namespace `score::kvs`):
+The C++ API is centered around the `KvsBuilder` class and the `Kvs` interface (namespace `score::kvs`):
 
 ```cpp
 #include "score/kvs/kvs_builder.h"

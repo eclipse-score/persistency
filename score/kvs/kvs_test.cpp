@@ -22,8 +22,9 @@
 
 // Only needed to inject a failing JSON writer: the real writer cannot fail, so this path is unreachable otherwise.
 #define private public
-#include "score/kvs/kvs_builder.h"
+#include "score/kvs/internal/kvs_impl.h"
 #undef private
+#include "score/kvs/kvs_builder.h"
 #include "score/kvs/kvs_general_test.h"
 #include "score/os/ObjectSeam.h"
 #include "score/os/mocklib/fcntl_mock.h"
@@ -1899,7 +1900,7 @@ TEST(kvs_flush, flush_failure_json_writer)
         .WillOnce(
             ::testing::Return(score::Result<std::string>(score::MakeUnexpected(score::json::Error::kUnknownError))));
 
-    (*kvs)->writer_ = std::move(mock_writer);
+    static_cast<KvsImpl&>(**kvs).writer_ = std::move(mock_writer);
     auto result{kvs.value()->Flush()};
     EXPECT_FALSE(result);
     EXPECT_EQ(result.error(), ErrorCode::kJsonGeneratorError);

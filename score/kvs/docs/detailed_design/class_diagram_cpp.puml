@@ -27,7 +27,7 @@ class KvsBuilder <<implementation>> {
     - defaults : optional<KvsDefaults>
     - kvs_load : optional<KvsLoad>
     - backend : optional<IKvsBackend>
-    - {static} kvs_pool : map<InstanceId, ptr<Kvs>>
+    - {static} kvs_pool : map<InstanceId, ptr<KvsImpl>>
     __
     + KvsBuilder(instance_id : InstanceId)
     + Defaults(defaults : KvsDefaults) : KvsBuilder&
@@ -45,7 +45,7 @@ interface IKvsBackend <<interface>> {
     + SnapshotMaxCount() : size_t
 }
 
-interface IKvs <<interface>> {
+interface Kvs <<interface>> {
     + Reset() : Result<void>
     + SetValueToDefault(key : string) : Result<void>
     + GetAllKeys() : Result<vector<string>>
@@ -67,10 +67,10 @@ interface IKvs <<interface>> {
     + GetStorageFileSize() : Result<size_t>
 }
 
-IKvsBackend -[hidden]right- IKvs
+IKvsBackend -[hidden]right- Kvs
 MockBackend -[hidden]right- JsonBackend
 JsonBackend -[hidden]right- KvsMock
-KvsMock  -[hidden]right- Kvs
+KvsMock  -[hidden]right- KvsImpl
 
 class MockBackend <<mock>> {
     + LoadKvs(instance_id : InstanceId, snapshot_id : SnapshotId) : Result<KvsMap>
@@ -127,7 +127,7 @@ class KvsMock  <<mock>> {
     + GetStorageFileSize() : Result<size_t>
 }
 
-class Kvs <<implementation>> {
+class KvsImpl <<implementation>> {
     - kvs : KvsMap
     - default_kvs : KvsMap
     - backend : IKvsBackend
@@ -156,12 +156,13 @@ class Kvs <<implementation>> {
 ' Relationships
 MockBackend -up-|> IKvsBackend : implements
 JsonBackend -up-|> IKvsBackend : implements
-KvsMock  -up-|> IKvs : implements
-Kvs -up-|> IKvs : implements
+KvsMock  -up-|> Kvs : implements
+KvsImpl -up-|> Kvs : implements
 
 ' Dependencies
 KvsBuilder ..> IKvsBackend : uses
-KvsBuilder ..> IKvs : uses
-IKvsBackend *-- IKvs : Composes
+KvsBuilder ..> Kvs : returns
+KvsBuilder ..> KvsImpl : creates
+IKvsBackend *-- Kvs : Composes
 
 @enduml
